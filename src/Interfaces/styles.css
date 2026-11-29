@@ -1,702 +1,798 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap');
 
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap');
+.qb-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #eef5ec;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  background-color: #162b1c;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(76, 145, 72, 0.35) 0%, rgba(22, 43, 28, 0.92) 55%, #112217 100%),
+    repeating-linear-gradient(45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px),
+    repeating-linear-gradient(-45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px);
+  position: relative;
+  animation: qbPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
-        .qb-app {
-          min-height: 100vh;
-          display: flex;
-          flex-direction: column;
-          color: #eef5ec;
-          font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-          background-color: #162b1c;
-          background-image:
-            radial-gradient(ellipse at 50% 0%, rgba(76, 145, 72, 0.35) 0%, rgba(22, 43, 28, 0.92) 55%, #112217 100%),
-            repeating-linear-gradient(45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px),
-            repeating-linear-gradient(-45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px);
-          position: relative;
-        }
-        .qb-app *, .qb-app *::before, .qb-app *::after {
-          box-sizing: border-box;
-        }
+.qb-app *, .qb-app *::before, .qb-app *::after {
+  box-sizing: border-box;
+}
 
-        /* شريط الزخرفة الإسلامية الذهبي العلوي والسفلي */
-        .qb-ornament-bar {
-          height: 10px;
-          width: 100%;
-          background-color: #1c3621;
-          border-top: 1px solid #c9b36b;
-          border-bottom: 1px solid #c9b36b;
-          background-image: repeating-linear-gradient(
-            90deg,
-            transparent 0px,
-            transparent 6px,
-            rgba(216, 195, 122, 0.45) 6px,
-            rgba(216, 195, 122, 0.45) 8px,
-            transparent 8px,
-            transparent 14px
-          );
-        }
+/* حركات الانتقال السلسة بين الصفحات والمدارس والصفوف والفصول */
+@keyframes qbPageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
-        /* الشريط العلوي (الهيدر) */
-        .qb-header {
-          background: linear-gradient(180deg, #1b3822 0%, #162e1c 100%);
-          padding: 14px 28px;
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 14px;
-        }
-        .qb-header-brand {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .qb-main-title {
-          margin: 0;
-          font-size: 20px;
-          font-weight: 800;
-          color: #f3f7f0;
-          text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-        }
-        .qb-school-tabs {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-        .qb-school-btn {
-          padding: 8px 22px;
-          border-radius: 10px;
-          font-size: 14px;
-          font-weight: 700;
-          border: 1px solid rgba(154, 196, 142, 0.45);
-          background: rgba(25, 51, 32, 0.75);
-          color: #d6e4d2;
-          cursor: pointer;
-          transition: all 0.25s ease;
-        }
-        .qb-school-btn:hover {
-          border-color: #8ce368;
-          color: #ffffff;
-        }
-        .qb-school-btn.active {
-          background: linear-gradient(180deg, #326430 0%, #234923 100%);
-          border: 1.5px solid #8ce368;
-          color: #ffffff;
-          box-shadow: 0 0 16px rgba(114, 214, 83, 0.35);
-        }
-        .qb-back-btn {
-          padding: 7px 14px;
-          border-radius: 10px;
-          font-size: 13px;
-          font-weight: 700;
-          border: 1px solid #8ce368;
-          background: rgba(34, 71, 37, 0.85);
-          color: #eef7eb;
-          cursor: pointer;
-          transition: 0.2s;
-        }
-        .qb-back-btn:hover {
-          background: #2f6333;
-        }
+@keyframes qbViewSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
-        /* الحاوية الرئيسية */
-        .qb-container {
-          max-width: 1140px;
-          width: 100%;
-          margin: 0 auto;
-          padding: 24px 22px 36px;
-          display: flex;
-          flex-direction: column;
-          gap: 22px;
-          flex: 1;
-        }
+.qb-view-transition {
+  animation: qbViewSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
 
-        /* شريط العنوان الفرعي وزر إضافة شعبة */
-        .qb-subheader {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .qb-subtitle {
-          font-size: 21px;
-          font-weight: 800;
-          color: #f4f8f2;
-          text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-        }
-        .qb-add-sec-btn {
-          padding: 8px 22px;
-          border-radius: 10px;
-          background: linear-gradient(180deg, #74d652 0%, #58b83a 100%);
-          border: 1px solid #9ef27e;
-          color: #0e2412;
-          font-size: 15px;
-          font-weight: 800;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          box-shadow: 0 0 18px rgba(105, 212, 74, 0.35);
-          transition: transform 0.15s ease, box-shadow 0.2s ease;
-        }
-        .qb-add-sec-btn:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 0 24px rgba(126, 232, 92, 0.55);
-        }
+.qb-view-transition .qb-stat-card:nth-child(1) {
+  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+}
+.qb-view-transition .qb-stat-card:nth-child(2) {
+  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.07s both;
+}
+.qb-view-transition .qb-stat-card:nth-child(3) {
+  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
 
-        /* النماذج المنبثقة المدمجة */
-        .qb-form-box {
-          background: rgba(24, 49, 31, 0.85);
-          backdrop-filter: blur(8px);
-          border: 1px solid rgba(140, 227, 104, 0.45);
-          border-radius: 14px;
-          padding: 16px;
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 12px;
-        }
-        .qb-input {
-          flex: 1;
-          min-width: 190px;
-          background: rgba(14, 30, 19, 0.85);
-          border: 1px solid rgba(162, 206, 148, 0.5);
-          border-radius: 10px;
-          padding: 9px 14px;
-          font-size: 14px;
-          font-weight: 700;
-          color: #f0f6ee;
-          outline: none;
-        }
-        .qb-input:focus, .qb-input-small:focus {
-          border-color: #8ce368;
-          box-shadow: 0 0 0 2px rgba(140, 227, 104, 0.25);
-        }
-        .qb-input-small {
-          width: 150px;
-          background: rgba(14, 30, 19, 0.85);
-          border: 1px solid rgba(162, 206, 148, 0.5);
-          border-radius: 10px;
-          padding: 9px 14px;
-          font-size: 14px;
-          font-weight: 700;
-          color: #f0f6ee;
-          outline: none;
-        }
-        .qb-primary-btn {
-          padding: 9px 22px;
-          border-radius: 10px;
-          background: linear-gradient(180deg, #74d652 0%, #58b83a 100%);
-          color: #0e2412;
-          border: none;
-          font-size: 14px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-        .qb-secondary-btn {
-          padding: 9px 16px;
-          border-radius: 10px;
-          background: transparent;
-          color: #d6e4d2;
-          border: 1px solid rgba(162, 206, 148, 0.45);
-          font-size: 14px;
-          font-weight: 700;
-          cursor: pointer;
-        }
+.qb-view-transition .qb-sec-card {
+  animation: qbViewSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
 
-        /* أزرار الصفوف */
-        .qb-grade-tabs {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 10px;
-        }
-        .qb-grade-btn {
-          padding: 7px 20px;
-          border-radius: 999px;
-          font-size: 14px;
-          font-weight: 700;
-          border: 1px solid rgba(166, 206, 152, 0.45);
-          background: rgba(23, 47, 30, 0.72);
-          color: #dde9d9;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-        .qb-grade-btn:hover {
-          border-color: #8ce368;
-          color: #ffffff;
-        }
-        .qb-grade-btn.active {
-          background: linear-gradient(180deg, #356733 0%, #244a24 100%);
-          border: 1.5px solid #8ce368;
-          color: #ffffff;
-          box-shadow: 0 0 16px rgba(114, 214, 83, 0.35);
-        }
+.qb-app button,
+.qb-app input,
+.qb-app select {
+  transition:
+    background-color 0.24s ease,
+    background 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    box-shadow 0.26s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-        /* صناديق الإحصائيات الثلاثة */
-        .qb-stats-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 18px;
-        }
-        @media (max-width: 768px) {
-          .qb-stats-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .qb-stat-card {
-          background: linear-gradient(180deg, rgba(39, 66, 46, 0.65) 0%, rgba(25, 46, 31, 0.78) 100%);
-          backdrop-filter: blur(6px);
-          border: 1px solid rgba(164, 204, 152, 0.38);
-          border-radius: 14px;
-          padding: 18px 20px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.22);
-        }
-        .qb-stat-label {
-          font-size: 15px;
-          font-weight: 700;
-          color: #d9e6d5;
-          margin-bottom: 6px;
-        }
-        .qb-stat-main-row {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-        }
-        .qb-stat-value {
-          font-size: 22px;
-          font-weight: 900;
-          color: #ffffff;
-        }
-        .qb-stat-sub {
-          font-size: 14px;
-          font-weight: 700;
-          color: #d5e4d0;
-          margin-top: 4px;
-        }
-        .qb-stat-icon-wrap {
-          color: #c5dcc0;
-          display: flex;
-          align-items: center;
-        }
+.qb-app button:active {
+  transform: scale(0.97);
+}
 
-        /* قسم الشعب */
-        .qb-section-heading {
-          margin: 4px 0 14px 0;
-          font-size: 20px;
-          font-weight: 800;
-          color: #f3f7f0;
-        }
-        .qb-sections-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 22px;
-        }
-        @media (max-width: 768px) {
-          .qb-sections-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .qb-sec-card {
-          background: linear-gradient(180deg, rgba(39, 64, 46, 0.72) 0%, rgba(23, 42, 29, 0.85) 100%);
-          backdrop-filter: blur(8px);
-          border: 1px solid rgba(164, 204, 152, 0.4);
-          border-radius: 14px;
-          overflow: hidden;
-          cursor: pointer;
-          position: relative;
-          transition: border-color 0.25s, box-shadow 0.25s;
-          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
-        }
-        .qb-sec-card.selected {
-          border-color: #8ce368;
-          box-shadow: 0 0 20px rgba(114, 214, 83, 0.22);
-        }
-        /* لمسة زخرفة الزاوية السفلية */
-        .qb-sec-card::after {
-          content: "";
-          position: absolute;
-          bottom: 6px;
-          right: 6px;
-          width: 14px;
-          height: 14px;
-          border-bottom: 1.5px solid rgba(216, 195, 122, 0.55);
-          border-right: 1.5px solid rgba(216, 195, 122, 0.55);
-          border-bottom-right-radius: 4px;
-          pointer-events: none;
-        }
-        .qb-sec-card::before {
-          content: "";
-          position: absolute;
-          bottom: 6px;
-          left: 6px;
-          width: 14px;
-          height: 14px;
-          border-bottom: 1.5px solid rgba(216, 195, 122, 0.55);
-          border-left: 1.5px solid rgba(216, 195, 122, 0.55);
-          border-bottom-left-radius: 4px;
-          pointer-events: none;
-        }
-        .qb-sec-card-header {
-          padding: 13px 18px;
-          border-bottom: 1px solid rgba(164, 204, 152, 0.25);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-        .qb-sec-title {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-weight: 800;
-          font-size: 19px;
-          color: #f3f7f0;
-        }
-        .qb-delete-btn {
-          padding: 4px 10px;
-          border-radius: 8px;
-          font-size: 12px;
-          font-weight: 700;
-          border: 1px solid rgba(235, 130, 130, 0.45);
-          background: rgba(120, 32, 32, 0.35);
-          color: #f8c8c8;
-          cursor: pointer;
-          transition: 0.2s;
-        }
-        .qb-delete-btn:hover {
-          background: rgba(165, 42, 42, 0.65);
-          color: #ffffff;
-        }
-        .qb-sec-body {
-          padding: 16px 20px 18px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 8px;
-          font-size: 15px;
-          font-weight: 700;
-          color: #e4efe0;
-        }
-        .qb-sec-count-line {
-          font-size: 16px;
-          font-weight: 800;
-          color: #ffffff;
-        }
-        .qb-sec-split-line {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 14px;
-          font-size: 15px;
-        }
-        .qb-sec-divider {
-          width: 1px;
-          height: 16px;
-          background-color: rgba(216, 232, 212, 0.45);
-        }
-        .qb-sec-rate-label {
-          font-size: 12px;
-          font-weight: 700;
-          color: #cfe0ca;
-          margin-top: 2px;
-        }
-        .qb-progress-track {
-          width: 100%;
-          height: 10px;
-          border-radius: 999px;
-          border: 1px solid rgba(154, 214, 136, 0.45);
-          background: rgba(15, 31, 20, 0.85);
-          overflow: hidden;
-          margin: 2px 0 6px;
-        }
-        .qb-progress-fill {
-          height: 100%;
-          border-radius: 999px;
-          background: linear-gradient(90deg, #4db339 0%, #86ea64 100%);
-          box-shadow: 0 0 12px rgba(134, 234, 100, 0.65);
-          transition: width 0.35s ease;
-        }
-        .qb-sheet-btn {
-          width: 82%;
-          padding: 9px 16px;
-          margin-top: 2px;
-          border-radius: 10px;
-          background: linear-gradient(180deg, #2b582d 0%, #1d4020 100%);
-          color: #f2f8f0;
-          border: 1.5px solid #6fd152;
-          font-weight: 800;
-          font-size: 15px;
-          cursor: pointer;
-          box-shadow: 0 0 14px rgba(111, 209, 82, 0.25);
-          transition: all 0.2s ease;
-        }
-        .qb-sheet-btn:hover {
-          background: linear-gradient(180deg, #376e39 0%, #244e28 100%);
-          box-shadow: 0 0 18px rgba(111, 209, 82, 0.45);
-        }
+/* شريط الزخرفة الإسلامية الذهبي العلوي والسفلي */
+.qb-ornament-bar {
+  height: 10px;
+  width: 100%;
+  background-color: #1c3621;
+  border-top: 1px solid #c9b36b;
+  border-bottom: 1px solid #c9b36b;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 6px,
+    rgba(216, 195, 122, 0.45) 6px,
+    rgba(216, 195, 122, 0.45) 8px,
+    transparent 8px,
+    transparent 14px
+  );
+}
 
-        /* صفحة كشف الدرجات */
-        .qb-sheet-banner {
-          background: linear-gradient(180deg, rgba(39, 66, 46, 0.72) 0%, rgba(25, 46, 31, 0.85) 100%);
-          border: 1px solid rgba(140, 227, 104, 0.45);
-          border-radius: 14px;
-          padding: 16px 20px;
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .qb-table-wrapper {
-          background: rgba(23, 44, 30, 0.85);
-          border: 1px solid rgba(164, 204, 152, 0.38);
-          border-radius: 14px;
-          overflow-x: auto;
-        }
-        .qb-table {
-          width: 100%;
-          border-collapse: collapse;
-          text-align: right;
-        }
-        .qb-table thead tr {
-          background: linear-gradient(180deg, #29522c 0%, #1e3f21 100%);
-          color: #f3f7f0;
-          font-size: 14px;
-        }
-        .qb-table th, .qb-table td {
-          padding: 12px 14px;
-          font-size: 14px;
-          font-weight: 700;
-        }
-        .qb-table tbody tr {
-          border-top: 1px solid rgba(164, 204, 152, 0.18);
-        }
-        .qb-table tbody tr:hover {
-          background: rgba(255, 255, 255, 0.04);
-        }
-        .qb-score-input {
-          width: 82px;
-          background: rgba(14, 30, 19, 0.9);
-          border: 1px solid rgba(140, 227, 104, 0.55);
-          border-radius: 8px;
-          padding: 5px 8px;
-          text-align: center;
-          font-weight: 800;
-          color: #ffffff;
-        }
-        .qb-badge {
-          padding: 4px 12px;
-          border-radius: 999px;
-          font-size: 12px;
-          font-weight: 800;
-        }
-        .qb-badge.pass {
-          background: rgba(88, 184, 58, 0.25);
-          border: 1px solid #74d652;
-          color: #a8f58e;
-        }
-        .qb-badge.fail {
-          background: rgba(214, 72, 72, 0.25);
-          border: 1px solid #eb7a7a;
-          color: #ffb3b3;
-        }
+/* الشريط العلوي (الهيدر) */
+.qb-header {
+  background: linear-gradient(180deg, #1b3822 0%, #162e1c 100%);
+  padding: 14px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.qb-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.qb-main-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #f3f7f0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.qb-school-tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.qb-school-btn {
+  padding: 8px 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid rgba(154, 196, 142, 0.45);
+  background: rgba(25, 51, 32, 0.75);
+  color: #d6e4d2;
+  cursor: pointer;
+}
+.qb-school-btn:hover {
+  border-color: #8ce368;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.qb-school-btn.active {
+  background: linear-gradient(180deg, #326430 0%, #234923 100%);
+  border: 1.5px solid #8ce368;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(114, 214, 83, 0.35);
+}
+.qb-back-btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid #8ce368;
+  background: rgba(34, 71, 37, 0.85);
+  color: #eef7eb;
+  cursor: pointer;
+}
+.qb-back-btn:hover {
+  background: #2f6333;
+  transform: translateY(-1px);
+}
 
-        /* تنسيق كشف الدرجات المطابق للصورة */
-        .qb-sheet-page {
-          width: 100%;
-          max-width: 1600px;
-          margin: 0 auto;
-          padding: 24px 10px 18px;
-          gap: 18px;
-        }
-        .qb-sheet-topline {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          flex-wrap: wrap;
-        }
-        .qb-sheet-school-info {
-          text-align: right;
-          color: #e6d49a;
-          font-size: 22px;
-          font-weight: 900;
-        }
-        .qb-sheet-school-path {
-          color: #a9c5a0;
-          font-size: 15px;
-          font-weight: 700;
-          margin-top: 3px;
-        }
-        .qb-student-count {
-          display: inline-flex;
-          margin-top: 12px;
-          padding: 5px 16px;
-          border: 1px solid rgba(216, 195, 122, .5);
-          border-radius: 999px;
-          background: rgba(100, 117, 46, .35);
-          color: #f1dfa0;
-          font-size: 17px;
-          font-weight: 900;
-        }
-        .qb-sheet-actions {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        .qb-pdf-btn {
-          padding: 10px 16px;
-          border: 1px solid rgba(216, 195, 122, .6);
-          border-radius: 10px;
-          background: rgba(65, 82, 43, .65);
-          color: #fff4c8;
-          font: inherit;
-          font-weight: 800;
-          cursor: pointer;
-        }
-        .qb-add-student-row {
-          display: grid;
-          grid-template-columns: minmax(220px, 1fr) auto;
-          gap: 12px;
-          width: 100%;
-          max-width: 800px;
-          margin: 4px auto 0;
-        }
-        .qb-add-student-row .qb-input {
-          min-width: 0;
-          min-height: 48px;
-          background: rgba(30, 43, 58, .85);
-          border-color: rgba(173, 190, 209, .4);
-        }
-        .qb-add-student-row .qb-primary-btn {
-          min-width: 150px;
-          font-size: 17px;
-        }
-        .qb-grade-table-wrap {
-          width: 100%;
-          overflow: auto;
-          border: 1px solid rgba(164, 204, 152, .48);
-          border-radius: 18px;
-          background: rgba(14, 29, 37, .72);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
-        }
-        .qb-grade-table {
-          width: 100%;
-          min-width: 1420px;
-          border-collapse: separate;
-          border-spacing: 0;
-          table-layout: fixed;
-          text-align: center;
-        }
-        .qb-grade-table th,
-        .qb-grade-table td {
-          border-left: 1px solid rgba(206, 218, 224, .2);
-          border-bottom: 1px solid rgba(206, 218, 224, .18);
-          padding: 7px 4px;
-          color: #f4f5f3;
-          font-size: 12px;
-          font-weight: 800;
-          white-space: nowrap;
-        }
-        .qb-grade-table thead tr:first-child th {
-          height: 42px;
-          background: linear-gradient(180deg, #1c382b, #102a25);
-          color: #fff8e6;
-          font-size: 14px;
-        }
-        .qb-grade-table thead tr:nth-child(2) th {
-          height: 34px;
-          background: rgba(21, 47, 43, .98);
-          color: #e6e9e5;
-          font-size: 12px;
-        }
-        .qb-grade-table tbody tr:nth-child(odd) { background: rgba(205, 215, 218, .22); }
-        .qb-grade-table tbody tr:nth-child(even) { background: rgba(12, 37, 39, .55); }
-        .qb-grade-table tbody tr { height: 72px; }
-        .qb-grade-table tbody tr:hover { background: rgba(107, 166, 100, .22); }
-        .qb-grade-table .student-name-cell {
-          min-width: 155px;
-          width: 155px;
-          text-align: right;
-          padding-right: 12px;
-        }
-        .qb-grade-table .grade-cell { width: 54px; }
-        .qb-grade-table .total-cell { width: 72px; }
-        .qb-grade-table .status-cell { width: 62px; }
-        .qb-grade-input {
-          width: 44px;
-          min-height: 30px;
-          padding: 3px 2px;
-          border: 1px solid rgba(190, 205, 213, .35);
-          border-radius: 5px;
-          outline: none;
-          background: rgba(11, 25, 37, .65);
-          color: #fff;
-          text-align: center;
-          font: inherit;
-          font-size: 12px;
-        }
-        .qb-grade-input:focus {
-          border-color: #82e76d;
-          box-shadow: 0 0 0 2px rgba(130, 231, 109, .2);
-        }
-        .qb-approved-cell {
-          color: #f5dfa0 !important;
-          font-weight: 900 !important;
-        }
-        .qb-total-value {
-          color: #f4dfa0;
-          font-size: 13px;
-          font-weight: 900;
-        }
-        .qb-sheet-empty {
-          padding: 26px !important;
-          text-align: center;
-          color: #e7eee6 !important;
-        }
-        @media (max-width: 700px) {
-          .qb-sheet-school-info { font-size: 18px; }
-          .qb-add-student-row { grid-template-columns: 1fr; }
-          .qb-add-student-row .qb-primary-btn { min-height: 44px; }
-        }
-        @media print {
-          @page { size: landscape; margin: 8mm; }
-          body, .qb-app {
-            background: #fff !important;
-            color: #111 !important;
-            min-height: auto !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .qb-header, .qb-ornament-bar, .qb-back-btn,
-          .qb-sheet-actions, .qb-add-student-row { display: none !important; }
-          .qb-sheet-page { max-width: none !important; padding: 0 !important; }
-          .qb-grade-table-wrap { overflow: visible !important; border: 1px solid #555 !important; }
-          .qb-grade-table { min-width: 0 !important; }
-          .qb-grade-table th, .qb-grade-table td {
-            color: #111 !important;
-            border: 1px solid #777 !important;
-            font-size: 8px !important;
-            padding: 4px 2px !important;
-          }
-          .qb-grade-table thead tr:first-child th,
-          .qb-grade-table thead tr:nth-child(2) th {
-            background: #dce6dc !important;
-            color: #111 !important;
-          }
-          .qb-grade-input {
-            border: 0 !important;
-            background: transparent !important;
-            color: #111 !important;
-            width: 30px !important;
-          }
-          .qb-total-value, .qb-approved-cell { color: #111 !important; }
-        }
+/* الحاوية الرئيسية */
+.qb-container {
+  max-width: 1140px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 22px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  flex: 1;
+}
+
+/* شريط العنوان الفرعي وزر إضافة شعبة */
+.qb-subheader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qb-subtitle {
+  font-size: 21px;
+  font-weight: 800;
+  color: #f4f8f2;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.qb-add-sec-btn {
+  padding: 8px 22px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #74d652 0%, #58b83a 100%);
+  border: 1px solid #9ef27e;
+  color: #0e2412;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(105, 212, 74, 0.35);
+}
+.qb-add-sec-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px rgba(126, 232, 92, 0.55);
+}
+
+/* النماذج المنبثقة المدمجة */
+.qb-form-box {
+  background: rgba(24, 49, 31, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(140, 227, 104, 0.45);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  animation: qbViewSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.qb-input {
+  flex: 1;
+  min-width: 190px;
+  background: rgba(14, 30, 19, 0.85);
+  border: 1px solid rgba(162, 206, 148, 0.5);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f0f6ee;
+  outline: none;
+}
+.qb-input:focus, .qb-input-small:focus {
+  border-color: #8ce368;
+  box-shadow: 0 0 0 2px rgba(140, 227, 104, 0.25);
+}
+.qb-input-small {
+  width: 150px;
+  background: rgba(14, 30, 19, 0.85);
+  border: 1px solid rgba(162, 206, 148, 0.5);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f0f6ee;
+  outline: none;
+}
+.qb-primary-btn {
+  padding: 9px 22px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #74d652 0%, #58b83a 100%);
+  color: #0e2412;
+  border: none;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qb-primary-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px rgba(116, 214, 82, 0.45);
+}
+.qb-secondary-btn {
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: transparent;
+  color: #d6e4d2;
+  border: 1px solid rgba(162, 206, 148, 0.45);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.qb-secondary-btn:hover {
+  border-color: #8ce368;
+  color: #ffffff;
+}
+
+/* أزرار الصفوف */
+.qb-grade-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.qb-grade-btn {
+  padding: 7px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid rgba(166, 206, 152, 0.45);
+  background: rgba(23, 47, 30, 0.72);
+  color: #dde9d9;
+  cursor: pointer;
+}
+.qb-grade-btn:hover {
+  border-color: #8ce368;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.qb-grade-btn.active {
+  background: linear-gradient(180deg, #356733 0%, #244a24 100%);
+  border: 1.5px solid #8ce368;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(114, 214, 83, 0.35);
+}
+
+/* صناديق الإحصائيات الثلاثة */
+.qb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+@media (max-width: 768px) {
+  .qb-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.qb-stat-card {
+  background: linear-gradient(180deg, rgba(39, 66, 46, 0.65) 0%, rgba(25, 46, 31, 0.78) 100%);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(164, 204, 152, 0.38);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.qb-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(140, 227, 104, 0.65);
+}
+.qb-stat-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #d9e6d5;
+  margin-bottom: 6px;
+}
+.qb-stat-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.qb-stat-value {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffffff;
+}
+.qb-stat-sub {
+  font-size: 14px;
+  font-weight: 700;
+  color: #d5e4d0;
+  margin-top: 4px;
+}
+.qb-stat-icon-wrap {
+  color: #c5dcc0;
+  display: flex;
+  align-items: center;
+}
+
+/* قسم الشعب */
+.qb-section-heading {
+  margin: 4px 0 14px 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #f3f7f0;
+}
+.qb-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+@media (max-width: 768px) {
+  .qb-sections-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.qb-sec-card {
+  background: linear-gradient(180deg, rgba(39, 64, 46, 0.72) 0%, rgba(23, 42, 29, 0.85) 100%);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(164, 204, 152, 0.4);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.22s ease;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.qb-sec-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(140, 227, 104, 0.75);
+}
+.qb-sec-card.selected {
+  border-color: #8ce368;
+  box-shadow: 0 0 20px rgba(114, 214, 83, 0.22);
+}
+/* لمسة زخرفة الزاوية السفلية */
+.qb-sec-card::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 1.5px solid rgba(216, 195, 122, 0.55);
+  border-right: 1.5px solid rgba(216, 195, 122, 0.55);
+  border-bottom-right-radius: 4px;
+  pointer-events: none;
+}
+.qb-sec-card::before {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 1.5px solid rgba(216, 195, 122, 0.55);
+  border-left: 1.5px solid rgba(216, 195, 122, 0.55);
+  border-bottom-left-radius: 4px;
+  pointer-events: none;
+}
+.qb-sec-card-header {
+  padding: 13px 18px;
+  border-bottom: 1px solid rgba(164, 204, 152, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qb-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 19px;
+  color: #f3f7f0;
+}
+.qb-delete-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(235, 130, 130, 0.45);
+  background: rgba(120, 32, 32, 0.35);
+  color: #f8c8c8;
+  cursor: pointer;
+}
+.qb-delete-btn:hover {
+  background: rgba(165, 42, 42, 0.65);
+  color: #ffffff;
+}
+.qb-sec-body {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e4efe0;
+}
+.qb-sec-count-line {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.qb-sec-split-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 15px;
+}
+.qb-sec-divider {
+  width: 1px;
+  height: 16px;
+  background-color: rgba(216, 232, 212, 0.45);
+}
+.qb-sec-rate-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cfe0ca;
+  margin-top: 2px;
+}
+.qb-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 214, 136, 0.45);
+  background: rgba(15, 31, 20, 0.85);
+  overflow: hidden;
+  margin: 2px 0 6px;
+}
+.qb-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4db339 0%, #86ea64 100%);
+  box-shadow: 0 0 12px rgba(134, 234, 100, 0.65);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qb-sheet-btn {
+  width: 82%;
+  padding: 9px 16px;
+  margin-top: 2px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2b582d 0%, #1d4020 100%);
+  color: #f2f8f0;
+  border: 1.5px solid #6fd152;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(111, 209, 82, 0.25);
+}
+.qb-sheet-btn:hover {
+  background: linear-gradient(180deg, #376e39 0%, #244e28 100%);
+  box-shadow: 0 0 18px rgba(111, 209, 82, 0.45);
+  transform: translateY(-1px);
+}
+
+/* صفحة كشف الدرجات */
+.qb-sheet-banner {
+  background: linear-gradient(180deg, rgba(39, 66, 46, 0.72) 0%, rgba(25, 46, 31, 0.85) 100%);
+  border: 1px solid rgba(140, 227, 104, 0.45);
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qb-table-wrapper {
+  background: rgba(23, 44, 30, 0.85);
+  border: 1px solid rgba(164, 204, 152, 0.38);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.qb-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.qb-table thead tr {
+  background: linear-gradient(180deg, #29522c 0%, #1e3f21 100%);
+  color: #f3f7f0;
+  font-size: 14px;
+}
+.qb-table th, .qb-table td {
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.qb-table tbody tr {
+  border-top: 1px solid rgba(164, 204, 152, 0.18);
+  transition: background-color 0.2s ease;
+}
+.qb-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.qb-score-input {
+  width: 82px;
+  background: rgba(14, 30, 19, 0.9);
+  border: 1px solid rgba(140, 227, 104, 0.55);
+  border-radius: 8px;
+  padding: 5px 8px;
+  text-align: center;
+  font-weight: 800;
+  color: #ffffff;
+}
+.qb-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+.qb-badge.pass {
+  background: rgba(88, 184, 58, 0.25);
+  border: 1px solid #74d652;
+  color: #a8f58e;
+}
+.qb-badge.fail {
+  background: rgba(214, 72, 72, 0.25);
+  border: 1px solid #eb7a7a;
+  color: #ffb3b3;
+}
+
+/* تنسيق كشف الدرجات */
+.qb-sheet-page {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px 10px 18px;
+  gap: 18px;
+}
+.qb-sheet-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.qb-sheet-school-info {
+  text-align: right;
+  color: #e6d49a;
+  font-size: 22px;
+  font-weight: 900;
+}
+.qb-sheet-school-path {
+  color: #a9c5a0;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 3px;
+}
+.qb-student-count {
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 5px 16px;
+  border: 1px solid rgba(216, 195, 122, .5);
+  border-radius: 999px;
+  background: rgba(100, 117, 46, .35);
+  color: #f1dfa0;
+  font-size: 17px;
+  font-weight: 900;
+}
+.qb-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.qb-pdf-btn {
+  padding: 10px 16px;
+  border: 1px solid rgba(216, 195, 122, .6);
+  border-radius: 10px;
+  background: rgba(65, 82, 43, .65);
+  color: #fff4c8;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qb-pdf-btn:hover {
+  background: rgba(84, 106, 56, 0.85);
+  transform: translateY(-1px);
+}
+.qb-add-student-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  gap: 12px;
+  width: 100%;
+  max-width: 800px;
+  margin: 4px auto 0;
+}
+.qb-add-student-row .qb-input {
+  min-width: 0;
+  min-height: 48px;
+  background: rgba(30, 43, 58, .85);
+  border-color: rgba(173, 190, 209, .4);
+}
+.qb-add-student-row .qb-primary-btn {
+  min-width: 150px;
+  font-size: 17px;
+}
+.qb-grade-table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid rgba(164, 204, 152, .48);
+  border-radius: 18px;
+  background: rgba(14, 29, 37, .72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+}
+.qb-grade-table {
+  width: 100%;
+  min-width: 1420px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: center;
+}
+.qb-grade-table th,
+.qb-grade-table td {
+  border-left: 1px solid rgba(206, 218, 224, .2);
+  border-bottom: 1px solid rgba(206, 218, 224, .18);
+  padding: 7px 4px;
+  color: #f4f5f3;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.qb-grade-table thead tr:first-child th {
+  height: 42px;
+  background: linear-gradient(180deg, #1c382b, #102a25);
+  color: #fff8e6;
+  font-size: 14px;
+}
+.qb-grade-table thead tr:nth-child(2) th {
+  height: 34px;
+  background: rgba(21, 47, 43, .98);
+  color: #e6e9e5;
+  font-size: 12px;
+}
+.qb-grade-table tbody tr {
+  height: 72px;
+  transition: background-color 0.2s ease;
+}
+.qb-grade-table tbody tr:nth-child(odd) { background: rgba(205, 215, 218, .22); }
+.qb-grade-table tbody tr:nth-child(even) { background: rgba(12, 37, 39, .55); }
+.qb-grade-table tbody tr:hover { background: rgba(107, 166, 100, .22); }
+.qb-grade-table .student-name-cell {
+  min-width: 155px;
+  width: 155px;
+  text-align: right;
+  padding-right: 12px;
+}
+.qb-grade-table .grade-cell { width: 54px; }
+.qb-grade-table .total-cell { width: 72px; }
+.qb-grade-table .status-cell { width: 62px; }
+.qb-grade-input {
+  width: 44px;
+  min-height: 30px;
+  padding: 3px 2px;
+  border: 1px solid rgba(190, 205, 213, .35);
+  border-radius: 5px;
+  outline: none;
+  background: rgba(11, 25, 37, .65);
+  color: #fff;
+  text-align: center;
+  font: inherit;
+  font-size: 12px;
+}
+.qb-grade-input:focus {
+  border-color: #82e76d;
+  box-shadow: 0 0 0 2px rgba(130, 231, 109, .2);
+}
+.qb-approved-cell {
+  color: #f5dfa0 !important;
+  font-weight: 900 !important;
+}
+.qb-total-value {
+  color: #f4dfa0;
+  font-size: 13px;
+  font-weight: 900;
+}
+.qb-sheet-empty {
+  padding: 26px !important;
+  text-align: center;
+  color: #e7eee6 !important;
+}
+@media (max-width: 700px) {
+  .qb-sheet-school-info { font-size: 18px; }
+  .qb-add-student-row { grid-template-columns: 1fr; }
+  .qb-add-student-row .qb-primary-btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qb-app,
+  .qb-view-transition,
+  .qb-app * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  @page { size: landscape; margin: 8mm; }
+  body, .qb-app {
+    background: #fff !important;
+    color: #111 !important;
+    min-height: auto !important;
+    animation: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .qb-view-transition,
+  .qb-app * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .qb-header, .qb-ornament-bar, .qb-back-btn,
+  .qb-sheet-actions, .qb-add-student-row { display: none !important; }
+  .qb-sheet-page { max-width: none !important; padding: 0 !important; }
+  .qb-grade-table-wrap { overflow: visible !important; border: 1px solid #555 !important; }
+  .qb-grade-table { min-width: 0 !important; }
+  .qb-grade-table th, .qb-grade-table td {
+    color: #111 !important;
+    border: 1px solid #777 !important;
+    font-size: 8px !important;
+    padding: 4px 2px !important;
+  }
+  .qb-grade-table thead tr:first-child th,
+  .qb-grade-table thead tr:nth-child(2) th {
+    background: #dce6dc !important;
+    color: #111 !important;
+  }
+  .qb-grade-input {
+    border: 0 !important;
+    background: transparent !important;
+    color: #111 !important;
+    width: 30px !important;
+  }
+  .qb-total-value, .qb-approved-cell { color: #111 !important; }
+}

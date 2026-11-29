@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  supabase,
+  DASHBOARD_STATE_TABLE,
+  DASHBOARD_STATE_ROW_ID,
+} from "../supabaseClient";
 import "./styles.css";
-
-const STORAGE_KEY = "quran_schools_dashboard_v1";
 
 const GRADES = [
   { id: "g1", label: "اولى ثانوي" },
@@ -65,72 +68,48 @@ const getStudentTotal = (student) =>
 
 const isStudentPassed = (student) => getStudentTotal(student) / GRADE_CATEGORIES.length >= PASS_MARK;
 
+// تهيئة قاعدة بيانات فارغة تماماً بدون أي شعب أو طلاب افتراضيين
 const createDefaultData = () => {
-  const makeSections = (firstCountPass, firstCountFail, secondCountPass, secondCountFail) => [
-    {
-      id: "sec_a",
-      name: "الشعبة أ",
-      students: [
-        ...Array.from({ length: firstCountPass }, (_, i) => ({
-          id: `p_${i}_${Math.random()}`,
-          name: `طالب ناجح ${i + 1}`,
-          grades: (() => {
-            const grades = createEmptyGrades();
-            GRADE_CATEGORIES.forEach(({ id }) => { grades[id].approved = 85; });
-            return grades;
-          })(),
-        })),
-        ...Array.from({ length: firstCountFail }, (_, i) => ({
-          id: `f_${i}_${Math.random()}`,
-          name: `طالب راسب ${i + 1}`,
-          grades: (() => {
-            const grades = createEmptyGrades();
-            GRADE_CATEGORIES.forEach(({ id }) => { grades[id].approved = 35; });
-            return grades;
-          })(),
-        })),
-      ],
-    },
-    {
-      id: "sec_b",
-      name: "الشعبة ب",
-      students: [
-        ...Array.from({ length: secondCountPass }, (_, i) => ({
-          id: `p2_${i}_${Math.random()}`,
-          name: `طالب ناجح ب ${i + 1}`,
-          grades: (() => {
-            const grades = createEmptyGrades();
-            GRADE_CATEGORIES.forEach(({ id }) => { grades[id].approved = 80; });
-            return grades;
-          })(),
-        })),
-        ...Array.from({ length: secondCountFail }, (_, i) => ({
-          id: `f2_${i}_${Math.random()}`,
-          name: `طالب راسب ب ${i + 1}`,
-          grades: (() => {
-            const grades = createEmptyGrades();
-            GRADE_CATEGORIES.forEach(({ id }) => { grades[id].approved = 30; });
-            return grades;
-          })(),
-        })),
-      ],
-    },
-  ];
-
-  const buildSchoolGrades = (offset = 0) => {
+  const buildEmptySchoolGrades = () => {
     const obj = {};
-    GRADES.forEach((g, idx) => {
+    GRADES.forEach((g) => {
       obj[g.id] = {
-        sections: makeSections(22 + offset, 3, 23, 2 + (idx % 2)),
+        sections: [],
       };
     });
     return obj;
   };
 
   return {
-    school_1: buildSchoolGrades(0),
-    school_2: buildSchoolGrades(1),
+    school_1: buildEmptySchoolGrades(),
+    school_2: buildEmptySchoolGrades(),
   };
+};
+
+const normalizeDatabasePayload = (rawPayload) => {
+  const base = createDefaultData();
+  if (!rawPayload || typeof rawPayload !== "object") {
+    return base;
+  }
+
+  SCHOOLS.forEach(({ id: schoolId }) => {
+    const rawSchool = rawPayload[schoolId] || {};
+    GRADES.forEach(({ id: gradeId }) => {
+      const rawSections = rawSchool[gradeId]?.sections || [];
+      base[schoolId][gradeId] = {
+        sections: Array.isArray(rawSections)
+          ? rawSections.map((section) => ({
+              ...section,
+              students: Array.isArray(section.students)
+                ? section.students.map(normalizeStudent)
+                : [],
+            }))
+          : [],
+      };
+    });
+  });
+
+  return base;
 };
 
 const PeopleIcon = () => (
@@ -177,33 +156,86 @@ const IslamicBadgeIcon = () => (
 );
 
 export default function Index({ navigate }) {
-  const [db, setDb] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : createDefaultData();
-      Object.values(parsed).forEach((school) => {
-        Object.values(school).forEach((grade) => {
-          (grade.sections || []).forEach((section) => {
-            section.students = (section.students || []).map(normalizeStudent);
-          });
-        });
-      });
-      return parsed;
-    } catch {
-      return createDefaultData();
-    }
-  });
+  const [db, setDb] = useState(createDefaultData);
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncError, setSyncError] = useState("");
+  const isHydratedRef = useRef(false);
 
   const [activeSchool, setActiveSchool] = useState("school_1");
   const [activeGrade, setActiveGrade] = useState("g1");
-  const [activeSectionId, setActiveSectionId] = useState("sec_a");
+  const [activeSectionId, setActiveSectionId] = useState(null);
 
   const [isAddingSection, setIsAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState("");
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  }, [db]);
+    let isMounted = true;
+
+    const loadRemoteState = async () => {
+      setIsLoading(true);
+      setSyncError("");
+
+      const { data, error } = await supabase
+        .from(DASHBOARD_STATE_TABLE)
+        .select("payload")
+        .eq("id", DASHBOARD_STATE_ROW_ID)
+        .maybeSingle();
+
+      if (!isMounted) return;
+
+      if (error) {
+        setSyncError("تعذر تحميل البيانات من السحابة. تحقق من الاتصال أو إعدادات Supabase.");
+        isHydratedRef.current = true;
+        setIsLoading(false);
+        return;
+      }
+
+      if (data?.payload && Object.keys(data.payload).length > 0) {
+        setDb(normalizeDatabasePayload(data.payload));
+      } else {
+        const initialPayload = createDefaultData();
+        setDb(initialPayload);
+        await supabase.from(DASHBOARD_STATE_TABLE).upsert(
+          {
+            id: DASHBOARD_STATE_ROW_ID,
+            payload: initialPayload,
+          },
+          { onConflict: "id" }
+        );
+      }
+
+      isHydratedRef.current = true;
+      setIsLoading(false);
+    };
+
+    loadRemoteState();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydratedRef.current || isLoading) return;
+
+    const persistState = async () => {
+      const { error } = await supabase.from(DASHBOARD_STATE_TABLE).upsert(
+        {
+          id: DASHBOARD_STATE_ROW_ID,
+          payload: db,
+        },
+        { onConflict: "id" }
+      );
+
+      if (error) {
+        setSyncError("حدث خطأ أثناء حفظ التعديلات على قاعدة البيانات.");
+      } else {
+        setSyncError("");
+      }
+    };
+
+    persistState();
+  }, [db, isLoading]);
 
   const currentGradeObj = GRADES.find((g) => g.id === activeGrade);
   const currentSchoolObj = SCHOOLS.find((s) => s.id === activeSchool);
@@ -213,7 +245,9 @@ export default function Index({ navigate }) {
   }, [db, activeSchool, activeGrade]);
 
   useEffect(() => {
-    if (sections.length > 0 && !sections.some((s) => s.id === activeSectionId)) {
+    if (sections.length === 0) {
+      setActiveSectionId(null);
+    } else if (!sections.some((s) => s.id === activeSectionId)) {
       setActiveSectionId(sections[0].id);
     }
   }, [sections, activeSectionId]);
@@ -259,7 +293,7 @@ export default function Index({ navigate }) {
     };
 
     setDb((prev) => {
-      const prevSections = prev[activeSchool][activeGrade].sections;
+      const prevSections = prev?.[activeSchool]?.[activeGrade]?.sections || [];
       return {
         ...prev,
         [activeSchool]: {
@@ -276,15 +310,13 @@ export default function Index({ navigate }) {
     setNewSectionName("");
     setIsAddingSection(false);
   };
+
   const handleDeleteSection = (sectionId) => {
-    if (sections.length <= 1) {
-      alert("يجب أن يحتوي الصف على شعبة واحدة على الأقل.");
-      return;
-    }
+    if (!window.confirm("هل تريد حذف هذه الشعبة وجميع بياناتها؟")) return;
     setDb((prev) => {
       const filtered = prev[activeSchool][activeGrade].sections.filter((s) => s.id !== sectionId);
-      if (activeSectionId === sectionId && filtered[0]) {
-        setActiveSectionId(filtered[0].id);
+      if (activeSectionId === sectionId) {
+        setActiveSectionId(filtered[0] ? filtered[0].id : null);
       }
       return {
         ...prev,
@@ -298,8 +330,9 @@ export default function Index({ navigate }) {
       };
     });
   };
+
   return (
-  <div lang="ar" dir="rtl" translate="no" className="qb-app notranslate">
+    <div lang="ar" dir="rtl" translate="no" className="qb-app notranslate">
       <header className="qb-header">
         <div className="qb-header-brand">
           <IslamicBadgeIcon />
@@ -327,7 +360,13 @@ export default function Index({ navigate }) {
       </header>
       <div className="qb-ornament-bar" />
 
-      <main className="qb-container">
+      <main key={`${activeSchool}-${activeGrade}`} className="qb-container qb-view-transition">
+        {syncError && (
+          <div className="qb-sheet-banner" style={{ marginBottom: "14px" }}>
+            {syncError}
+          </div>
+        )}
+
         <div className="qb-subheader">
           <div className="qb-subtitle">
             {currentGradeObj?.label} - {activeSection ? activeSection.name : currentSchoolObj?.label}
@@ -345,7 +384,7 @@ export default function Index({ navigate }) {
               type="text"
               value={newSectionName}
               onChange={(e) => setNewSectionName(e.target.value)}
-              placeholder="مثال: الشعبة ج"
+              placeholder="مثال: الشعبة أ"
               className="qb-input"
             />
             <button type="submit" className="qb-primary-btn">
@@ -413,59 +452,69 @@ export default function Index({ navigate }) {
         <section>
           <h2 className="qb-section-heading">شعب الصف</h2>
 
-          <div className="qb-sections-grid">
-            {sectionStatsList.map((sec) => (
-              <div
-                key={sec.id}
-                onClick={() => setActiveSectionId(sec.id)}
-                className={`qb-sec-card ${activeSectionId === sec.id ? "selected" : ""}`}
-              >
-                <div className="qb-sec-card-header">
-                  <div className="qb-sec-title">
-                    <GroupIcon />
-                    <span>{sec.name}</span>
+          {isLoading ? (
+            <div className="qb-sheet-banner" style={{ textAlign: "center", padding: "28px 16px" }}>
+              جاري تحميل البيانات من قاعدة البيانات السحابية...
+            </div>
+          ) : sectionStatsList.length === 0 ? (
+            <div className="qb-sheet-banner" style={{ textAlign: "center", padding: "28px 16px" }}>
+              لا توجد شعب مضافة في هذا الصف حالياً. اضغط على زر <strong>«اضافة شعبة»</strong> لبدء إدخال البيانات.
+            </div>
+          ) : (
+            <div className="qb-sections-grid">
+              {sectionStatsList.map((sec) => (
+                <div
+                  key={sec.id}
+                  onClick={() => setActiveSectionId(sec.id)}
+                  className={`qb-sec-card ${activeSectionId === sec.id ? "selected" : ""}`}
+                >
+                  <div className="qb-sec-card-header">
+                    <div className="qb-sec-title">
+                      <GroupIcon />
+                      <span>{sec.name}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSection(sec.id);
+                      }}
+                      className="qb-delete-btn"
+                    >
+                      حذف
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteSection(sec.id);
-                    }}
-                    className="qb-delete-btn"
-                  >
-                    حذف
-                  </button>
+
+                  <div className="qb-sec-body">
+                    <div className="qb-sec-count-line">عدد طلاب الشعبة {sec.total}</div>
+
+                    <div className="qb-sec-split-line">
+                      <span>الناجحين {sec.passed}</span>
+                      <span className="qb-sec-divider" />
+                      <span>الراسبين {sec.failed}</span>
+                    </div>
+
+                    <div className="qb-sec-rate-label">نسبة النجاح {sec.passRate}%</div>
+
+                    <div className="qb-progress-track">
+                      <div className="qb-progress-fill" style={{ width: `${sec.passRate}%` }} />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(getSectionSheetRoute(activeSchool, activeGrade, sec.id));
+                      }}
+                      className="qb-sheet-btn"
+                    >
+                      عرض كشف الدرجات
+                    </button>
+                  </div>
                 </div>
-
-                <div className="qb-sec-body">
-                  <div className="qb-sec-count-line">عدد طلاب الشعبة {sec.total}</div>
-
-                  <div className="qb-sec-split-line">
-                    <span>الناجحين {sec.passed}</span>
-                    <span className="qb-sec-divider" />
-                    <span>الراسبين {sec.failed}</span>
-                  </div>
-
-                  <div className="qb-sec-rate-label">نسبة النجاح {sec.passRate}%</div>
-
-                  <div className="qb-progress-track">
-                    <div className="qb-progress-fill" style={{ width: `${sec.passRate}%` }} />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(getSectionSheetRoute(activeSchool, activeGrade, sec.id));
-                    }}
-                    className="qb-sheet-btn"
-                  >
-                    عرض كشف الدرجات
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </main>
       <div className="qb-ornament-bar" />

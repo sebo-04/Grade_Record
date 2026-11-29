@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  supabase,
+  DASHBOARD_STATE_TABLE,
+  DASHBOARD_STATE_ROW_ID,
+} from "../supabaseClient";
 import "./styles.css";
-
-const STORAGE_KEY = "quran_schools_dashboard_v1";
 
 const TERM_PASS_MARK = 20;
 const FINAL_MAX_SCORE = 80;
@@ -217,22 +220,20 @@ const evaluateFinalResult = (student) => {
   };
 };
 
-const readDatabase = () => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return null;
-    const parsed = JSON.parse(saved);
-    Object.values(parsed).forEach((school) =>
-      Object.values(school).forEach((grade) =>
-        (grade.sections || []).forEach((section) => {
-          section.students = (section.students || []).map(normalizeStudent);
-        })
-      )
-    );
-    return parsed;
-  } catch {
-    return null;
-  }
+const normalizeDatabasePayload = (rawPayload) => {
+  if (!rawPayload || typeof rawPayload !== "object") return null;
+  const copy = { ...rawPayload };
+  Object.values(copy).forEach((school) => {
+    if (!school || typeof school !== "object") return;
+    Object.values(school).forEach((grade) => {
+      if (!grade || typeof grade !== "object") return;
+      grade.sections = (grade.sections || []).map((section) => ({
+        ...section,
+        students: (section.students || []).map(normalizeStudent),
+      }));
+    });
+  });
+  return copy;
 };
 
 const IslamicBadgeIcon = () => (
@@ -253,15 +254,76 @@ const IslamicBadgeIcon = () => (
 );
 
 export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
-  const [db, setDb] = useState(readDatabase);
+  const [db, setDb] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncError, setSyncError] = useState("");
+  const isHydratedRef = useRef(false);
+
   const [activeTab, setActiveTab] = useState("term1"); // "term1" | "term2" | "finalResult"
   const [newStudentName, setNewStudentName] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "passed" | "failed"
 
   useEffect(() => {
-    if (db) localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  }, [db]);
+    let isMounted = true;
+
+    const loadRemoteState = async () => {
+      setIsLoading(true);
+      setSyncError("");
+
+      const { data, error } = await supabase
+        .from(DASHBOARD_STATE_TABLE)
+        .select("payload")
+        .eq("id", DASHBOARD_STATE_ROW_ID)
+        .maybeSingle();
+
+      if (!isMounted) return;
+
+      if (error) {
+        setSyncError("تعذر تحميل البيانات من قاعدة البيانات السحابية.");
+        isHydratedRef.current = true;
+        setIsLoading(false);
+        return;
+      }
+
+      if (data?.payload && Object.keys(data.payload).length > 0) {
+        setDb(normalizeDatabasePayload(data.payload));
+      } else {
+        setDb(null);
+      }
+
+      isHydratedRef.current = true;
+      setIsLoading(false);
+    };
+
+    loadRemoteState();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isHydratedRef.current || isLoading || !db) return;
+
+    const persistState = async () => {
+      const { error } = await supabase.from(DASHBOARD_STATE_TABLE).upsert(
+        {
+          id: DASHBOARD_STATE_ROW_ID,
+          payload: db,
+        },
+        { onConflict: "id" }
+      );
+
+      if (error) {
+        setSyncError("حدث خطأ أثناء حفظ الدرجات في قاعدة البيانات.");
+      } else {
+        setSyncError("");
+      }
+    };
+
+    persistState();
+  }, [db, isLoading]);
 
   const currentSchoolObj = SCHOOLS.find((school) => school.id === schoolId);
   const currentGradeObj = GRADES.find((grade) => grade.id === gradeId);
@@ -389,6 +451,25 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
     });
   }, [activeSection?.students, searchQuery, statusFilter, activeTab]);
 
+  if (isLoading) {
+    return (
+      <div lang="ar" dir="rtl" translate="no" className="qb-app notranslate">
+        <header className="qb-header">
+          <div className="qb-header-brand">
+            <IslamicBadgeIcon />
+            <h1 className="qb-main-title">دفتر درجات القرآن الكريم</h1>
+          </div>
+          <button className="qb-back-btn" onClick={() => navigate("/")}>
+            العودة للصفحة الرئيسية
+          </button>
+        </header>
+        <main className="qb-container">
+          <div className="qb-sheet-banner">جاري تحميل بيانات الشعبة من قاعدة البيانات...</div>
+        </main>
+      </div>
+    );
+  }
+
   if (!db || !currentSchoolObj || !currentGradeObj || !activeSection) {
     return (
       <div lang="ar" dir="rtl" translate="no" className="qb-app notranslate">
@@ -402,7 +483,9 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           </button>
         </header>
         <main className="qb-container">
-          <div className="qb-sheet-banner">لم يتم العثور على الشعبة المطلوبة.</div>
+          <div className="qb-sheet-banner">
+            {syncError || "لم يتم العثور على الشعبة المطلوبة."}
+          </div>
         </main>
       </div>
     );
@@ -606,6 +689,12 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
       <div className="qb-ornament-bar qb-no-print" />
 
       <main className="qb-container qb-sheet-page">
+        {syncError && (
+          <div className="qb-sheet-banner qb-no-print" style={{ marginBottom: "14px" }}>
+            {syncError}
+          </div>
+        )}
+
         <div className="qb-print-only-header">
           {currentGradeObj?.label} - {activeSection?.name} ({getTabPrintLabel()})
         </div>
@@ -694,7 +783,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
         </div>
 
         {(activeTab === "term1" || activeTab === "term2") && (
-          <div className="qb-grade-table-wrap">
+          <div key={activeTab} className="qb-grade-table-wrap qb-view-transition">
             <table className="qb-grade-table">
               <thead>
                 <tr>
@@ -825,7 +914,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
         )}
 
         {activeTab === "finalResult" && (
-          <div className="qb-grade-table-wrap">
+          <div key={activeTab} className="qb-grade-table-wrap qb-view-transition">
             <table className="qb-grade-table">
               <thead>
                 <tr>
@@ -943,7 +1032,6 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           </div>
         )}
       </main>
-
       <div className="qb-ornament-bar qb-no-print" />
     </div>
   );
