@@ -28,45 +28,96 @@ const SCHOOLS = [
   { id: "school_2", label: "المدرسة الثانية" },
 ];
 
-const PASS_MARK = 50;
+// --- قواعد التقييم المطابقة لـ GradeSheet.jsx (أولى وثاني ثانوي) ---
+const TERM_CATEGORIES = ["daily", "average", "midterm", "final"];
+const FINALS_COMBINED_PASS_MARK = 19.2;
+const FINAL_TOTAL_PASS_MARK = 40;
+const RETAKE_PASS_MARK = 24;
+const RETAKE_FIELD_IDS = ["memorization", "recitation", "tajweed", "meaning"];
 
-const GRADE_CATEGORIES = [
-  { id: "daily", label: "الأنشطة اليومية" },
-  { id: "average", label: "متوسط الاختبارات" },
-  { id: "midterm", label: "امتحان منتصف الفصل" },
-  { id: "final", label: "امتحان نهاية الفصل" },
-];
-
-const GRADE_FIELDS = [
-  { id: "memorization", label: "حفظ" },
-  { id: "recitation", label: "تلاوة" },
-  { id: "tajweed", label: "تجويد" },
-  { id: "meaning", label: "معنى" },
-  { id: "approved", label: "المعتمد" },
-];
-
-const createEmptyGrades = () =>
-  Object.fromEntries(
-    GRADE_CATEGORIES.map(({ id }) => [
-      id,
-      Object.fromEntries(GRADE_FIELDS.map(({ id: field }) => [field, 0])),
-    ])
-  );
-
-const normalizeStudent = (student) => {
-  if (student.grades) return { ...student, grades: student.grades };
-  const grades = createEmptyGrades();
-  grades.final.approved = Number(student.score) || 0;
-  return { ...student, grades };
-};
-
-const getStudentTotal = (student) =>
-  GRADE_CATEGORIES.reduce(
-    (total, category) => total + (Number(student.grades?.[category.id]?.approved) || 0),
+const getTermTotal = (termGrades) => {
+  if (!termGrades || typeof termGrades !== "object") return 0;
+  const sum = TERM_CATEGORIES.reduce(
+    (acc, catId) => acc + (Number(termGrades?.[catId]?.approved) || 0),
     0
   );
+  return Number(sum.toFixed(2));
+};
 
-const isStudentPassed = (student) => getStudentTotal(student) / GRADE_CATEGORIES.length >= PASS_MARK;
+const getFinalExamRawSum = (termGrades) => {
+  const f = termGrades?.final || {};
+  const sum =
+    (Number(f.memorization) || 0) +
+    (Number(f.recitation) || 0) +
+    (Number(f.tajweed) || 0) +
+    (Number(f.meaning) || 0);
+  return Number(sum.toFixed(2));
+};
+
+const isGrade1Or2StudentPassed = (student) => {
+  const term1 = student.term1 || student.grades || {};
+  const term2 = student.term2 || {};
+  const term1Total = getTermTotal(term1);
+  const term2Total = getTermTotal(term2);
+  const combinedTotal = Number((term1Total + term2Total).toFixed(2));
+
+  const finalsCombined = Number(
+    (getFinalExamRawSum(term1) + getFinalExamRawSum(term2)).toFixed(2)
+  );
+
+  const passedDirectly =
+    finalsCombined >= FINALS_COMBINED_PASS_MARK &&
+    combinedTotal >= FINAL_TOTAL_PASS_MARK;
+
+  if (passedDirectly) return true;
+
+  const retakeTotal = RETAKE_FIELD_IDS.reduce(
+    (acc, id) => acc + (Number(student.retake?.[id]) || 0),
+    0
+  );
+  return Number(retakeTotal.toFixed(2)) >= RETAKE_PASS_MARK;
+};
+
+// --- قواعد التقييم المطابقة لـ GradeSheet3.jsx (ثالث ثانوي) ---
+const PERIOD_CATEGORY_IDS = ["daily", "monthly", "periodEnd"];
+const YEAR_FINAL_PASS_MARK = 28;
+
+const getPeriodTotal = (period) => {
+  if (!period || typeof period !== "object") return 0;
+  const sum = PERIOD_CATEGORY_IDS.reduce(
+    (acc, id) => acc + (Number(period?.[id]?.approved) || 0),
+    0
+  );
+  return Number(sum.toFixed(2));
+};
+
+const isGrade3StudentPassed = (student) => {
+  const p1Total = getPeriodTotal(student.period1);
+  const p2Total = getPeriodTotal(student.period2);
+  const periodsCombined = Number((p1Total + p2Total).toFixed(2));
+
+  const yearFinalTotal = Number(
+    RETAKE_FIELD_IDS.reduce(
+      (acc, id) => acc + (Number(student.yearFinal?.[id]) || 0),
+      0
+    ).toFixed(2)
+  );
+
+  const grandTotal = Number((periodsCombined + yearFinalTotal).toFixed(2));
+  return (
+    yearFinalTotal >= YEAR_FINAL_PASS_MARK &&
+    grandTotal >= FINAL_TOTAL_PASS_MARK
+  );
+};
+
+// دالة موحدة لتحديد نجاح الطالب حسب الصف
+const isStudentPassedByGrade = (student, gradeId) => {
+  if (!student || typeof student !== "object") return false;
+  if (GRADE3_IDS.includes(gradeId)) {
+    return isGrade3StudentPassed(student);
+  }
+  return isGrade1Or2StudentPassed(student);
+};
 
 // تهيئة قاعدة بيانات فارغة تماماً بدون أي شعب أو طلاب افتراضيين
 const createDefaultData = () => {
@@ -86,6 +137,7 @@ const createDefaultData = () => {
   };
 };
 
+// الحفاظ على جميع حقول الطالب (term1, term2, retake, period1, period2, yearFinal) دون مسحها
 const normalizeDatabasePayload = (rawPayload) => {
   const base = createDefaultData();
   if (!rawPayload || typeof rawPayload !== "object") {
@@ -101,7 +153,7 @@ const normalizeDatabasePayload = (rawPayload) => {
           ? rawSections.map((section) => ({
               ...section,
               students: Array.isArray(section.students)
-                ? section.students.map(normalizeStudent)
+                ? section.students.map((st) => ({ ...st }))
                 : [],
             }))
           : [],
@@ -259,7 +311,7 @@ export default function Index({ navigate }) {
   const sectionStatsList = useMemo(() => {
     return sections.map((sec) => {
       const total = sec.students.length;
-      const passed = sec.students.filter((st) => isStudentPassed(normalizeStudent(st))).length;
+      const passed = sec.students.filter((st) => isStudentPassedByGrade(st, activeGrade)).length;
       const failed = total - passed;
       const passRate = total > 0 ? Math.round((passed / total) * 100) : 0;
       return {
@@ -270,7 +322,7 @@ export default function Index({ navigate }) {
         passRate,
       };
     });
-  }, [sections]);
+  }, [sections, activeGrade]);
 
   const gradeTotals = useMemo(() => {
     const totalStudents = sectionStatsList.reduce((acc, s) => acc + s.total, 0);
