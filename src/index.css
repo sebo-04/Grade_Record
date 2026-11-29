@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; width: 100%; }
+body { min-width: 320px; }
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  text-align: initial;
+  min-height: 100vh;
+  display: block;
+}
+h1, h2, p { margin-top: 0; }
+button, input { font: inherit; }
