@@ -111,6 +111,14 @@ const createEmptyRetake = () => ({
   meaning: 0,
 });
 
+const buildNewStudentObject = (name) => ({
+  id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+  name: name.trim(),
+  term1: createEmptyTermGrades(),
+  term2: createEmptyTermGrades(),
+  retake: createEmptyRetake(),
+});
+
 const normalizeCategory = (categoryId, rawCat = {}) => {
   const rules = CATEGORY_RULES[categoryId];
   const memorization = Math.max(0, Math.min(rules.max.memorization, Number(rawCat.memorization) || 0));
@@ -261,6 +269,8 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
 
   const [activeTab, setActiveTab] = useState("term1"); // "term1" | "term2" | "finalResult"
   const [newStudentName, setNewStudentName] = useState("");
+  const [isRosterOpen, setIsRosterOpen] = useState(false);
+  const [rosterNamesText, setRosterNamesText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "passed" | "failed"
 
@@ -326,9 +336,38 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
   }, [db, isLoading]);
 
   const currentSchoolObj = SCHOOLS.find((school) => school.id === schoolId);
+  const currentSchoolName =
+    db?.schoolNames?.[schoolId] || currentSchoolObj?.label || "";
   const currentGradeObj = GRADES.find((grade) => grade.id === gradeId);
   const activeSection =
     db?.[schoolId]?.[gradeId]?.sections?.find((section) => section.id === sectionId) || null;
+
+  const sortedAllStudents = useMemo(() => {
+    const rawList = (activeSection?.students || []).map(normalizeStudent);
+    return [...rawList].sort((a, b) =>
+      (a.name || "").trim().localeCompare((b.name || "").trim(), "ar", {
+        sensitivity: "base",
+      })
+    );
+  }, [activeSection?.students]);
+
+  const buildRosterTextFromStudents = (studentsList) =>
+    studentsList.map((st) => (st.name || "").trim()).filter(Boolean).join("\n");
+
+  const handleToggleRoster = () => {
+    if (isRosterOpen) {
+      setRosterNamesText(buildRosterTextFromStudents(sortedAllStudents));
+      setIsRosterOpen(false);
+    } else {
+      setRosterNamesText(buildRosterTextFromStudents(sortedAllStudents));
+      setIsRosterOpen(true);
+    }
+  };
+
+  const handleCancelRosterChanges = () => {
+    setRosterNamesText(buildRosterTextFromStudents(sortedAllStudents));
+    setIsRosterOpen(false);
+  };
 
   const updateSection = (updater) => {
     setDb((previous) => {
@@ -350,15 +389,49 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
     event.preventDefault();
     const name = newStudentName.trim();
     if (!name || !activeSection) return;
-    const student = normalizeStudent({
-      id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      name,
-      term1: createEmptyTermGrades(),
-      term2: createEmptyTermGrades(),
-      retake: createEmptyRetake(),
-    });
+    const student = normalizeStudent(buildNewStudentObject(name));
     updateSection((section) => ({ ...section, students: [...section.students, student] }));
     setNewStudentName("");
+  };
+
+  const handleSaveRosterChanges = (event) => {
+    event.preventDefault();
+    if (!activeSection) return;
+
+    const desiredNames = rosterNamesText
+      .split(/\r?\n|,|،|;/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    updateSection((section) => {
+      const currentStudents = (section.students || []).map(normalizeStudent);
+      const remainingPool = [...currentStudents];
+      const nextStudents = [];
+
+      desiredNames.forEach((targetName, idx) => {
+        const matchedIndex = remainingPool.findIndex(
+          (st) => (st.name || "").trim() === targetName
+        );
+        if (matchedIndex !== -1) {
+          const [matchedStudent] = remainingPool.splice(matchedIndex, 1);
+          nextStudents.push(matchedStudent);
+        } else {
+          nextStudents.push(
+            normalizeStudent({
+              ...buildNewStudentObject(targetName),
+              id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+            })
+          );
+        }
+      });
+
+      return {
+        ...section,
+        students: nextStudents,
+      };
+    });
+
+    setIsRosterOpen(false);
   };
 
   const handleUpdateTermGrade = (studentId, termKey, categoryId, fieldId, value) => {
@@ -430,14 +503,8 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
   };
 
   const displayedStudents = useMemo(() => {
-    const rawList = (activeSection?.students || []).map(normalizeStudent);
-    const sorted = [...rawList].sort((a, b) =>
-      (a.name || "").trim().localeCompare((b.name || "").trim(), "ar", {
-        sensitivity: "base",
-      })
-    );
     const q = searchQuery.trim().toLowerCase();
-    return sorted.filter((student) => {
+    return sortedAllStudents.filter((student) => {
       const matchesName = !q || (student.name || "").toLowerCase().includes(q);
       if (!matchesName) return false;
       if (statusFilter === "all") return true;
@@ -449,7 +516,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
       const passed = res.passedDirectly || res.passedRetake;
       return statusFilter === "passed" ? passed : !passed;
     });
-  }, [activeSection?.students, searchQuery, statusFilter, activeTab]);
+  }, [sortedAllStudents, searchQuery, statusFilter, activeTab]);
 
   if (isLoading) {
     return (
@@ -565,6 +632,31 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           font-size: 13px;
           font-weight: 700;
           cursor: pointer;
+        }
+        .qb-roster-drawer {
+          background: rgba(16, 36, 22, 0.9);
+          border: 1px solid rgba(162, 206, 148, 0.45);
+          border-radius: 12px;
+          padding: 16px;
+          margin-bottom: 16px;
+        }
+        .qb-bulk-textarea {
+          width: 100%;
+          min-height: 180px;
+          padding: 10px 12px;
+          border-radius: 8px;
+          border: 1px solid rgba(162, 206, 148, 0.45);
+          background: rgba(11, 25, 15, 0.9);
+          color: #ffffff;
+          font-size: 13.5px;
+          line-height: 1.65;
+          resize: vertical;
+        }
+        .qb-roster-actions {
+          margin-top: 10px;
+          display: flex;
+          gap: 10px;
+          align-items: center;
         }
         .qb-grade-table th,
         .qb-grade-table td {
@@ -703,7 +795,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           <div className="qb-sheet-school-info">
             معلومات الشعبة — {getTabPrintLabel()}
             <div className="qb-sheet-school-path">
-              {currentSchoolObj?.label} ← {currentGradeObj?.label} ← {activeSection?.name}
+              {currentSchoolName} ← {currentGradeObj?.label} ← {activeSection?.name}
             </div>
             <div className="qb-student-count">عدد الطلاب {displayedStudents.length}</div>
           </div>
@@ -754,7 +846,44 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           <button type="submit" className="qb-primary-btn">
             + إضافة طالب
           </button>
+          <button
+            type="button"
+            onClick={handleToggleRoster}
+            className="qb-secondary-btn"
+          >
+            قائمة أسماء الشعبة ({sortedAllStudents.length})
+          </button>
         </form>
+
+        {isRosterOpen && (
+          <form onSubmit={handleSaveRosterChanges} className="qb-roster-drawer qb-no-print">
+            <label
+              htmlFor="qb-bulk-students-input"
+              style={{ display: "block", fontSize: "13.5px", fontWeight: 700, marginBottom: "8px" }}
+            >
+              أسماء طلاب الشعبة (اسم في كل سطر أو مفصول بفاصلة — أضف اسماً أو احذف اسماً ثم اضغط حفظ):
+            </label>
+            <textarea
+              id="qb-bulk-students-input"
+              value={rosterNamesText}
+              onChange={(e) => setRosterNamesText(e.target.value)}
+              placeholder={"أحمد محمد\nمحمود علي\nسالم إبراهيم"}
+              className="qb-bulk-textarea"
+            />
+            <div className="qb-roster-actions">
+              <button type="submit" className="qb-primary-btn">
+                حفظ
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelRosterChanges}
+                className="qb-secondary-btn"
+              >
+                إلغاء
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="qb-filter-toolbar qb-no-print">
           <input
