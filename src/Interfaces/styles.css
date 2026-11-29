@@ -12,14 +12,14 @@
     repeating-linear-gradient(45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px),
     repeating-linear-gradient(-45deg, rgba(168, 213, 140, 0.03) 0px, rgba(168, 213, 140, 0.03) 2px, transparent 2px, transparent 18px);
   position: relative;
-  animation: qbPageEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: qbPageEnter 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .qb-app *, .qb-app *::before, .qb-app *::after {
   box-sizing: border-box;
 }
 
-/* حركات الانتقال السلسة بين الصفحات والمدارس والصفوف والفصول */
+/* حركات الانتقال السلسة والهادئة بين الصفحات والمدارس والصفوف والفصول وعند الإضافة */
 @keyframes qbPageEnter {
   from {
     opacity: 0;
@@ -32,7 +32,7 @@
 @keyframes qbViewSlideIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.992);
+    transform: translateY(20px) scale(0.985);
   }
   100% {
     opacity: 1;
@@ -40,35 +40,66 @@
   }
 }
 
+@keyframes qbItemAdded {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+    box-shadow: 0 0 0 0 rgba(140, 227, 104, 0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.006);
+    box-shadow: 0 0 24px rgba(140, 227, 104, 0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  }
+}
+
+@keyframes qbRowAdded {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    background-color: rgba(140, 227, 104, 0.32);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: rgba(140, 227, 104, 0.22);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .qb-view-transition {
-  animation: qbViewSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: qbViewSlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 .qb-view-transition .qb-stat-card:nth-child(1) {
-  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
+  animation: qbViewSlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 .qb-view-transition .qb-stat-card:nth-child(2) {
-  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.07s both;
+  animation: qbViewSlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
 .qb-view-transition .qb-stat-card:nth-child(3) {
-  animation: qbViewSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
-}
-
-.qb-view-transition .qb-sec-card {
-  animation: qbViewSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: qbViewSlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
 }
 
 .qb-app button,
 .qb-app input,
 .qb-app select {
   transition:
-    background-color 0.24s ease,
-    background 0.24s ease,
-    border-color 0.24s ease,
-    color 0.24s ease,
-    box-shadow 0.26s ease,
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.4s ease,
+    background 0.4s ease,
+    border-color 0.4s ease,
+    color 0.4s ease,
+    box-shadow 0.42s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .qb-app button:active {
@@ -212,7 +243,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  animation: qbViewSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: qbViewSlideIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .qb-input {
   flex: 1;
@@ -322,7 +353,7 @@
   justify-content: center;
   text-align: center;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.22);
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
 }
 .qb-stat-card:hover {
   transform: translateY(-2px);
@@ -382,7 +413,8 @@
   overflow: hidden;
   cursor: pointer;
   position: relative;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.22s ease;
+  animation: qbItemAdded 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.38s ease;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
 }
 .qb-sec-card:hover {
@@ -494,7 +526,7 @@
   border-radius: 999px;
   background: linear-gradient(90deg, #4db339 0%, #86ea64 100%);
   box-shadow: 0 0 12px rgba(134, 234, 100, 0.65);
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .qb-sheet-btn {
   width: 82%;
@@ -526,6 +558,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  animation: qbViewSlideIn 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .qb-table-wrapper {
   background: rgba(23, 44, 30, 0.85);
@@ -550,7 +583,8 @@
 }
 .qb-table tbody tr {
   border-top: 1px solid rgba(164, 204, 152, 0.18);
-  transition: background-color 0.2s ease;
+  animation: qbRowAdded 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.35s ease;
 }
 .qb-table tbody tr:hover {
   background: rgba(255, 255, 255, 0.04);
@@ -570,7 +604,7 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  transition: background-color 1s ease, border-color 0.45s ease, color 0.45s ease;
 }
 .qb-badge.pass {
   background: rgba(88, 184, 58, 0.25);
@@ -620,6 +654,7 @@
   color: #f1dfa0;
   font-size: 17px;
   font-weight: 900;
+  transition: transform 1s ease, background-color 0.4s ease;
 }
 .qb-sheet-actions {
   display: flex;
@@ -699,7 +734,8 @@
 }
 .qb-grade-table tbody tr {
   height: 72px;
-  transition: background-color 0.2s ease;
+  animation: qbRowAdded 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 0.5s ease;
 }
 .qb-grade-table tbody tr:nth-child(odd) { background: rgba(205, 215, 218, .22); }
 .qb-grade-table tbody tr:nth-child(even) { background: rgba(12, 37, 39, .55); }

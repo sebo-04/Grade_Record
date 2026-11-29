@@ -28,6 +28,11 @@ const SCHOOLS = [
   { id: "school_2", label: "المدرسة الثانية" },
 ];
 
+const DEFAULT_SCHOOL_NAMES = SCHOOLS.reduce((acc, school) => {
+  acc[school.id] = school.label;
+  return acc;
+}, {});
+
 // --- قواعد التقييم المطابقة لـ GradeSheet.jsx (أولى وثاني ثانوي) ---
 const TERM_CATEGORIES = ["daily", "average", "midterm", "final"];
 const FINALS_COMBINED_PASS_MARK = 19.2;
@@ -132,19 +137,26 @@ const createDefaultData = () => {
   };
 
   return {
+    schoolNames: { ...DEFAULT_SCHOOL_NAMES },
     school_1: buildEmptySchoolGrades(),
     school_2: buildEmptySchoolGrades(),
   };
 };
 
-// الحفاظ على جميع حقول الطالب (term1, term2, retake, period1, period2, yearFinal) دون مسحها
+// الحفاظ على جميع حقول الطالب وأسماء المدارس دون مسحها
 const normalizeDatabasePayload = (rawPayload) => {
   const base = createDefaultData();
   if (!rawPayload || typeof rawPayload !== "object") {
     return base;
   }
 
-  SCHOOLS.forEach(({ id: schoolId }) => {
+  SCHOOLS.forEach(({ id: schoolId, label: defaultLabel }) => {
+    const customName = rawPayload?.schoolNames?.[schoolId];
+    base.schoolNames[schoolId] =
+      typeof customName === "string" && customName.trim()
+        ? customName.trim()
+        : defaultLabel;
+
     const rawSchool = rawPayload[schoolId] || {};
     GRADES.forEach(({ id: gradeId }) => {
       const rawSections = rawSchool[gradeId]?.sections || [];
@@ -207,6 +219,13 @@ const IslamicBadgeIcon = () => (
   </svg>
 );
 
+const EditIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+  </svg>
+);
+
 export default function Index({ navigate }) {
   const [db, setDb] = useState(createDefaultData);
   const [isLoading, setIsLoading] = useState(true);
@@ -216,6 +235,9 @@ export default function Index({ navigate }) {
   const [activeSchool, setActiveSchool] = useState("school_1");
   const [activeGrade, setActiveGrade] = useState("g1");
   const [activeSectionId, setActiveSectionId] = useState(null);
+
+  const [isEditingSchoolName, setIsEditingSchoolName] = useState(false);
+  const [editingSchoolNameValue, setEditingSchoolNameValue] = useState("");
 
   const [isAddingSection, setIsAddingSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState("");
@@ -290,7 +312,29 @@ export default function Index({ navigate }) {
   }, [db, isLoading]);
 
   const currentGradeObj = GRADES.find((g) => g.id === activeGrade);
-  const currentSchoolObj = SCHOOLS.find((s) => s.id === activeSchool);
+  const currentSchoolName =
+    db?.schoolNames?.[activeSchool] || DEFAULT_SCHOOL_NAMES[activeSchool] || "";
+
+  const startEditingSchoolName = () => {
+    setEditingSchoolNameValue(currentSchoolName);
+    setIsEditingSchoolName(true);
+  };
+
+  const handleSaveSchoolName = (e) => {
+    e.preventDefault();
+    const trimmed = editingSchoolNameValue.trim();
+    if (!trimmed) return;
+
+    setDb((prev) => ({
+      ...prev,
+      schoolNames: {
+        ...(prev?.schoolNames || DEFAULT_SCHOOL_NAMES),
+        [activeSchool]: trimmed,
+      },
+    }));
+
+    setIsEditingSchoolName(false);
+  };
 
   const sections = useMemo(() => {
     return db?.[activeSchool]?.[activeGrade]?.sections || [];
@@ -396,18 +440,32 @@ export default function Index({ navigate }) {
         <div className="qb-school-tabs">
           {SCHOOLS.map((school) => {
             const isActive = activeSchool === school.id;
+            const schoolLabel = db?.schoolNames?.[school.id] || school.label;
             return (
               <button
                 key={school.id}
+                type="button"
                 onClick={() => {
                   setActiveSchool(school.id);
+                  setIsEditingSchoolName(false);
                 }}
                 className={`qb-school-btn ${isActive ? "active" : ""}`}
               >
-                {school.label}
+                {schoolLabel}
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={startEditingSchoolName}
+            className="qb-secondary-btn"
+            title="تعديل اسم المدرسة المحددة"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <EditIcon />
+            <span>تعديل اسم المدرسة</span>
+          </button>
         </div>
       </header>
       <div className="qb-ornament-bar" />
@@ -419,9 +477,32 @@ export default function Index({ navigate }) {
           </div>
         )}
 
+        {isEditingSchoolName && (
+          <form onSubmit={handleSaveSchoolName} className="qb-form-box" style={{ marginBottom: "14px" }}>
+            <input
+              type="text"
+              value={editingSchoolNameValue}
+              onChange={(e) => setEditingSchoolNameValue(e.target.value)}
+              placeholder="أدخل الاسم الجديد للمدرسة"
+              className="qb-input"
+              autoFocus
+            />
+            <button type="submit" className="qb-primary-btn">
+              حفظ الاسم
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditingSchoolName(false)}
+              className="qb-secondary-btn"
+            >
+              إلغاء
+            </button>
+          </form>
+        )}
+
         <div className="qb-subheader">
           <div className="qb-subtitle">
-            {currentGradeObj?.label} - {activeSection ? activeSection.name : currentSchoolObj?.label}
+            {currentGradeObj?.label} - {activeSection ? activeSection.name : currentSchoolName}
           </div>
 
           <button onClick={() => setIsAddingSection((v) => !v)} className="qb-add-sec-btn">
