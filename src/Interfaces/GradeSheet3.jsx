@@ -43,18 +43,24 @@ const YEAR_FINAL_FIELDS = [
 ];
 
 const CATEGORIES = [
-  {id: "daily",
+  {
+    id: "daily",
     label: "الأنشطة اليومية",
     divisor: 3,
-    max: { memorization: 3, recitation: 2, tajweed: 2, meaning: 2 },},
-  {id: "monthly",
+    max: { memorization: 3, recitation: 2, tajweed: 2, meaning: 2 },
+  },
+  {
+    id: "monthly",
     label: "متوسط التطبيقات",
     divisor: 4,
-    max: { memorization: 4, recitation: 3, tajweed: 3, meaning: 2 },},
-  { id: "periodEnd",
+    max: { memorization: 4, recitation: 3, tajweed: 3, meaning: 2 },
+  },
+  {
+    id: "periodEnd",
     label: "امتحانات نهاية الفترة",
     divisor: 4,
-    max: { memorization: 7, recitation: 6, tajweed: 6, meaning: 5 },},
+    max: { memorization: 7, recitation: 6, tajweed: 6, meaning: 5 },
+  },
 ];
 
 const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -70,6 +76,12 @@ const avg = (arr = []) =>
   arr.length ? round2(arr.reduce((a, b) => a + (Number(b) || 0), 0) / arr.length) : 0;
 
 const zeroFields = () => ({ memorization: 0, recitation: 0, tajweed: 0, meaning: 0 });
+
+const getFieldLabel = (catId, field) =>
+  catId === "daily" && field.id === "meaning" ? "متابعة" : field.label;
+
+const getCategoryApprovedMax = (cat) =>
+  round2(FIELDS.reduce((acc, f) => acc + (cat.max[f.id] || 0), 0) / cat.divisor);
 
 const normalizeCategory = (catId, raw) => {
   const { max } = CAT_MAP[catId];
@@ -108,6 +120,7 @@ const normalizePeriod = (raw) => {
     : {};
   return Object.fromEntries(CATEGORIES.map(({ id }) => [id, normalizeCategory(id, src[id])]));
 };
+
 const normalizeStudent = (s) => ({
   ...s,
   period1: normalizePeriod(s.period1),
@@ -116,6 +129,7 @@ const normalizeStudent = (s) => ({
     YEAR_FINAL_FIELDS.map(({ id, max }) => [id, clamp(s.yearFinal?.[id] ?? 0, max)])
   ),
 });
+
 const getCatSummary = (catId, data) => {
   const norm = normalizeCategory(catId, data);
   const { divisor } = CAT_MAP[catId];
@@ -130,6 +144,7 @@ const getCatSummary = (catId, data) => {
   const sum = FIELDS.reduce((acc, { id }) => acc + values[id], 0);
   return { values, approved: round2(sum / divisor) };
 };
+
 const getPeriodTotals = (period) => {
   const norm = normalizePeriod(period);
   const summaries = Object.fromEntries(
@@ -140,6 +155,7 @@ const getPeriodTotals = (period) => {
   );
   return { summaries, yearWork, total: yearWork };
 };
+
 const evaluateFinalOutcome = (student) => {
   const norm = normalizeStudent(student);
   const p1 = getPeriodTotals(norm.period1);
@@ -571,31 +587,41 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                     <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
                   </tr>
                   <tr>
-                    {CATEGORIES.map((cat) => (
-                      <React.Fragment key={`hdr-${cat.id}`}>
-                        {FIELDS.map((f) => (
-                          <th key={`${cat.id}-${f.id}`} className={`grade-cell ${cat.id === "daily" || cat.id === "monthly" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}>
-                            <div className="qb-field-header-inner">
-                              <span className="qb-single-word-title">{f.label}</span>
-                              {cat.id === "daily" && (
-                                <button
-                                  type="button"
-                                  onClick={() => addDailyAttempt(f.id)}
-                                  className="qb-mini-plus-btn qb-mini-plus-sm"
-                                  title={`إضافة درجة ${f.label} جديدة لجميع الطلاب`}
-                                >
-                                  +
-                                </button>
-                              )}
-                            </div>
-                            <span className="qb-max-sub">({cat.max[f.id]})</span>
+                    {CATEGORIES.map((cat) => {
+                      const approvedMax = getCategoryApprovedMax(cat);
+                      return (
+                        <React.Fragment key={`hdr-${cat.id}`}>
+                          {FIELDS.map((f) => {
+                            const fLabel = getFieldLabel(cat.id, f);
+                            return (
+                              <th
+                                key={`${cat.id}-${f.id}`}
+                                className={`grade-cell ${cat.id === "daily" || cat.id === "monthly" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}
+                              >
+                                <div className="qb-field-header-inner">
+                                  <span className="qb-single-word-title">{fLabel}</span>
+                                  {cat.id === "daily" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => addDailyAttempt(f.id)}
+                                      className="qb-mini-plus-btn qb-mini-plus-sm"
+                                      title={`إضافة درجة ${fLabel} جديدة لجميع الطلاب`}
+                                    >
+                                      +
+                                    </button>
+                                  )}
+                                </div>
+                                <span className="qb-max-sub">({cat.max[f.id]})</span>
+                              </th>
+                            );
+                          })}
+                          <th key={`${cat.id}-app`} className="grade-cell qb-approved-header qb-approved-col">
+                            <span className="qb-single-word-title">المعتمد</span>
+                            <span className="qb-max-sub">(من {approvedMax})</span>
                           </th>
-                        ))}
-                        <th key={`${cat.id}-app`} className="grade-cell qb-approved-header qb-approved-col">
-                          <span className="qb-single-word-title">المعتمد</span>
-                        </th>
-                      </React.Fragment>
-                    ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -688,14 +714,19 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                     <th rowSpan="2">الحالة</th>
                   </tr>
                   <tr>
-                    {CATEGORIES.map((cat) => (
-                      <React.Fragment key={`p-hdr-${cat.id}`}>
-                        {FIELDS.map((f) => (
-                          <th key={`p-${cat.id}-${f.id}`}>{f.label}<br /><span>({cat.max[f.id]})</span></th>
-                        ))}
-                        <th key={`p-${cat.id}-app`}>المعتمد</th>
-                      </React.Fragment>
-                    ))}
+                    {CATEGORIES.map((cat) => {
+                      const approvedMax = getCategoryApprovedMax(cat);
+                      return (
+                        <React.Fragment key={`p-hdr-${cat.id}`}>
+                          {FIELDS.map((f) => (
+                            <th key={`p-${cat.id}-${f.id}`}>
+                              {getFieldLabel(cat.id, f)}<br /><span>({cat.max[f.id]})</span>
+                            </th>
+                          ))}
+                          <th key={`p-${cat.id}-app`}>المعتمد<br /><span>({approvedMax})</span></th>
+                        </React.Fragment>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -860,13 +891,14 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
 
                 <div style={{ marginBottom: 22 }}>
                   <h3 style={{ margin: "0 0 10px", fontSize: 15.5, color: "#85e065" }}>
-                    تفاصيل الأنشطة اليومية (المعتمد: {summaries.daily.approved})
+                    تفاصيل الأنشطة اليومية (المعتمد: {summaries.daily.approved} / {getCategoryApprovedMax(CAT_MAP.daily)})
                   </h3>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 12 }}>
                     {FIELDS.map((f) => {
                       const attempts = p.daily.attemptsByField[f.id];
                       const maxVal = CAT_MAP.daily.max[f.id];
+                      const fLabel = getFieldLabel("daily", f);
                       return (
                         <div
                           key={f.id}
@@ -878,7 +910,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                           }}
                         >
                           <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 8 }}>
-                            {f.label} <small style={{ opacity: 0.75 }}>({maxVal})</small>
+                            {fLabel} <small style={{ opacity: 0.75 }}>({maxVal})</small>
                           </div>
 
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -888,7 +920,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                                 {renderNumberInput(
                                   val,
                                   maxVal,
-                                  `${modalStudent.name} - ${f.label} - محاولة ${idx + 1}`,
+                                  `${modalStudent.name} - ${fLabel} - محاولة ${idx + 1}`,
                                   (v) => handlePeriodScoreChange(modalStudent.id, "daily", f.id, v, idx)
                                 )}
                                 {attempts.length > 1 && (
@@ -916,7 +948,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
 
                 <div>
                   <h3 style={{ margin: "0 0 10px", fontSize: 15.5, color: "#85e065" }}>
-                    تفاصيل التطبيقات (المعتمد: {summaries.monthly.approved})
+                    تفاصيل التطبيقات (المعتمد: {summaries.monthly.approved} / {getCategoryApprovedMax(CAT_MAP.monthly)})
                   </h3>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

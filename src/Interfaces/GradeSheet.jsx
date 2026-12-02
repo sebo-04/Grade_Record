@@ -61,6 +61,12 @@ const round2 = (n) => Number(n.toFixed(2));
 const avg = (arr = []) => (arr.length ? round2(arr.reduce((a, b) => a + (Number(b) || 0), 0) / arr.length) : 0);
 const zeroFields = () => ({ memorization: 0, recitation: 0, tajweed: 0, meaning: 0 });
 
+const getFieldLabel = (catId, field) =>
+  catId === "daily" && field.id === "meaning" ? "متابعة" : field.label;
+
+const getCategoryApprovedMax = (cat) =>
+  round2(FIELDS.reduce((acc, f) => acc + (cat.max[f.id] || 0), 0) / cat.divisor);
+
 const normalizeCategory = (catId, raw) => {
   const { max } = CAT_MAP[catId];
   if (catId === "daily") {
@@ -484,7 +490,8 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
           </div>
         </div>
         {(activeTab === "term1" || activeTab === "term2") && (
-          <> <div
+          <>
+            <div
               key={`${activeTab}-screen-${pulseTick}`}
               className={`qb-grade-table-wrap qb-screen-only-table ${pulseTick > 0 ? "qb-pulse-added" : "qb-view-transition"}`}
             >
@@ -517,32 +524,39 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
                   </tr>
                   <tr>
-                    {CATEGORIES.map((cat) => (
-                      <React.Fragment key={`hdr-${cat.id}`}>
-                        {FIELDS.map((f) => (
-                          <th
-                            key={`${cat.id}-${f.id}`}
-                            className={`grade-cell ${cat.id === "daily" || cat.id === "average" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}
-                          >
-                            <div className="qb-field-header-inner">
-                              <span className="qb-single-word-title">{f.label}</span>
-                              {cat.id === "daily" && (
-                                <button
-                                  type="button"
-                                  onClick={() => addDailyAttempt(f.id)}
-                                  className="qb-mini-plus-btn qb-mini-plus-sm"
-                                  title={`إضافة درجة ${f.label} جديدة لجميع الطلاب`}
-                                > + </button>
-                              )}
-                            </div>
-                            <span className="qb-max-sub">({cat.max[f.id]})</span>
+                    {CATEGORIES.map((cat) => {
+                      const approvedMax = getCategoryApprovedMax(cat);
+                      return (
+                        <React.Fragment key={`hdr-${cat.id}`}>
+                          {FIELDS.map((f) => {
+                            const fLabel = getFieldLabel(cat.id, f);
+                            return (
+                              <th
+                                key={`${cat.id}-${f.id}`}
+                                className={`grade-cell ${cat.id === "daily" || cat.id === "average" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}
+                              >
+                                <div className="qb-field-header-inner">
+                                  <span className="qb-single-word-title">{fLabel}</span>
+                                  {cat.id === "daily" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => addDailyAttempt(f.id)}
+                                      className="qb-mini-plus-btn qb-mini-plus-sm"
+                                      title={`إضافة درجة ${fLabel} جديدة لجميع الطلاب`}
+                                    > + </button>
+                                  )}
+                                </div>
+                                <span className="qb-max-sub">({cat.max[f.id]})</span>
+                              </th>
+                            );
+                          })}
+                          <th key={`${cat.id}-app`} className="grade-cell qb-approved-header qb-approved-col">
+                            <span className="qb-single-word-title">المعتمد</span>
+                            <span className="qb-max-sub">(من {approvedMax})</span>
                           </th>
-                        ))}
-                        <th key={`${cat.id}-app`} className="grade-cell qb-approved-header qb-approved-col">
-                          <span className="qb-single-word-title">المعتمد</span>
-                        </th>
-                      </React.Fragment>
-                    ))}
+                        </React.Fragment>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -556,12 +570,14 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                         {FIELDS.map((f) => (
                           <td key={`daily-${f.id}`} className="grade-cell qb-readonly-avg-cell qb-wide-field-col" >
                             {summaries.daily.values[f.id]}
-                          </td>   ))}
+                          </td>
+                        ))}
                         <td className="grade-cell qb-approved-cell qb-approved-col">{summaries.daily.approved}</td>
                         {FIELDS.map((f) => (
                           <td key={`avg-${f.id}`} className="grade-cell qb-readonly-avg-cell qb-wide-field-col" >
-                              {summaries.average.values[f.id]}
-                          </td> ))}
+                            {summaries.average.values[f.id]}
+                          </td>
+                        ))}
                         <td className="grade-cell qb-approved-cell qb-approved-col">{summaries.average.approved}</td>
                         {FIELDS.map((f) => (
                           <td key={`mid-${f.id}`} className="grade-cell qb-narrow-field-col">
@@ -570,7 +586,9 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                               CAT_MAP.midterm.max[f.id],
                               `${st.name} - ${f.label}`,
                               (v) => handleScoreChange(st.id, "midterm", f.id, v)
-                            )}</td> ))}
+                            )}
+                          </td>
+                        ))}
                         <td className="grade-cell qb-approved-cell qb-approved-col">{summaries.midterm.approved}</td>
                         <td className="grade-cell qb-yearwork-cell qb-approved-col">{yearWork}</td>
                         {FIELDS.map((f) => (
@@ -580,7 +598,9 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                               CAT_MAP.final.max[f.id],
                               `${st.name} - ${f.label}`,
                               (v) => handleScoreChange(st.id, "final", f.id, v)
-                            )}</td>))}
+                            )}
+                          </td>
+                        ))}
                         <td className="grade-cell qb-approved-cell qb-approved-col">{summaries.final.approved}</td>
                         <td className="total-cell"><span className="qb-total-value">{total}</span></td>
                         <td className="status-cell">
@@ -603,7 +623,11 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                                 updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
                               }
                             > حذف </button>
-                          </div> </td></tr> );})}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {!displayedStudents.length && (
                     <tr><td colSpan={24} className="qb-sheet-empty">لا يوجد طلاب مطابقون للبحث أو التصنيف الحالي.</td></tr>
                   )}
@@ -624,11 +648,21 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th rowSpan="2">الحالة</th>
                   </tr>
                   <tr>
-                    {CATEGORIES.map((cat) => (
-                      <React.Fragment key={`p-hdr-${cat.id}`}>
-                        {FIELDS.map((f) => <th key={`p-${cat.id}-${f.id}`}>{f.label}<br /><span>({cat.max[f.id]})</span></th>)}
-                        <th key={`p-${cat.id}-app`}>المعتمد</th>
-                      </React.Fragment>))}</tr></thead>
+                    {CATEGORIES.map((cat) => {
+                      const approvedMax = getCategoryApprovedMax(cat);
+                      return (
+                        <React.Fragment key={`p-hdr-${cat.id}`}>
+                          {FIELDS.map((f) => (
+                            <th key={`p-${cat.id}-${f.id}`}>
+                              {getFieldLabel(cat.id, f)}<br /><span>({cat.max[f.id]})</span>
+                            </th>
+                          ))}
+                          <th key={`p-${cat.id}-app`}>المعتمد<br /><span>({approvedMax})</span></th>
+                        </React.Fragment>
+                      );
+                    })}
+                  </tr>
+                </thead>
                 <tbody>
                   {displayedStudents.map((st) => {
                     const { summaries, yearWork, total } = getTermTotals(st[activeTab]);
@@ -639,14 +673,21 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                           <React.Fragment key={`p-${st.id}-${catId}`}>
                             {FIELDS.map((f) => <td key={f.id}>{summaries[catId].values[f.id]}</td>)}
                             <td className="qb-p-bold">{summaries[catId].approved}</td>
-                          </React.Fragment>))}
+                          </React.Fragment>
+                        ))}
                         <td className="qb-p-bold">{yearWork}</td>
                         {FIELDS.map((f) => <td key={f.id}>{summaries.final.values[f.id]}</td>)}
                         <td className="qb-p-bold">{summaries.final.approved}</td>
                         <td className="qb-p-bold">{total}</td>
                         <td className="qb-p-bold">{total >= LIMITS.termPass ? "ناجح" : "راسب"}</td>
-                      </tr>);})}
-                </tbody></table></div></>)}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
         {activeTab === "finalResult" && (
           <>
             <div key={activeTab} className="qb-grade-table-wrap qb-view-transition qb-screen-only-table">
@@ -662,15 +703,16 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th className="status-cell" rowSpan="2">النتيجة</th>
                     <th className="qb-print-hide-col" rowSpan="2">إجراء</th>
                   </tr>
-                   <tr>
+                  <tr>
                     {RETAKE_FIELDS.map((f) => (
                       <th key={f.id} className="grade-cell">
                         <span className="qb-single-word-title">{f.label}</span>
                         <span className="qb-max-sub">({f.max})</span>
-                      </th>))}
+                      </th>
+                    ))}
                     <th className="grade-cell qb-approved-header">مجموع<br /> الدور الثاني</th>
                   </tr>
-                   </thead>
+                </thead>
                 <tbody>
                   {displayedStudents.map((st) => {
                     const res = evaluateFinal(st);
@@ -686,7 +728,9 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                             <span className="qb-screen-only-val">
                               {renderNumberInput(st.retake[f.id], f.max, `${st.name} - ${f.label}`, (v) =>
                                 updateStudent(st.id, (s) => ({ ...s, retake: { ...s.retake, [f.id]: v === "" ? 0 : clamp(v, f.max) } })))}
-                            </span> </td> ))}
+                            </span>
+                          </td>
+                        ))}
                         <td className="grade-cell qb-approved-cell">{res.retakeTotal} / {LIMITS.retakeMax}</td>
                         <td className="total-cell"><span className="qb-total-value">{res.passedRetake ? res.retakeTotal : res.combinedTotal}</span></td>
                         <td className="status-cell"><span className={`qb-badge ${res.statusType}`}>{res.statusLabel}</span></td>
@@ -699,7 +743,10 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                               updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
                             }
                           > حذف</button>
-                           </td> </tr> ); })}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {!displayedStudents.length && (
                     <tr><td colSpan={12} className="qb-sheet-empty">لا يوجد طلاب مطابقون للبحث أو التصنيف الحالي.</td></tr>
                   )}
@@ -765,7 +812,8 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                 justifyContent: "center",
                 zIndex: 999,
                 padding: 16,
-              }} >
+              }}
+            >
               <div
                 onClick={(e) => e.stopPropagation()}
                 style={{
@@ -779,7 +827,8 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                   overflowY: "auto",
                   padding: 20,
                   boxShadow: "0 18px 45px rgba(0,0,0,0.5)",
-                }}>
+                }}
+              >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, borderBottom: "1px solid rgba(255,255,255,0.12)", paddingBottom: 12, marginBottom: 16, flexWrap: "wrap" }}>
                   <div>
                     <div style={{ fontSize: 18, fontWeight: 700, color: "#d8c37a" }}>
@@ -818,13 +867,14 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
 
                 <div style={{ marginBottom: 22 }}>
                   <h3 style={{ margin: "0 0 10px", fontSize: 15.5, color: "#85e065" }}>
-                    تفاصيل الأنشطة اليومية (المعتمد: {summaries.daily.approved})
+                    تفاصيل الأنشطة اليومية (المعتمد: {summaries.daily.approved} / {getCategoryApprovedMax(CAT_MAP.daily)})
                   </h3>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: 12 }}>
                     {FIELDS.map((f) => {
                       const attempts = term.daily.attemptsByField[f.id];
                       const maxVal = CAT_MAP.daily.max[f.id];
+                      const fLabel = getFieldLabel("daily", f);
                       return (
                         <div
                           key={f.id}
@@ -836,7 +886,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                           }}
                         >
                           <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 8 }}>
-                            {f.label} <small style={{ opacity: 0.75 }}>({maxVal})</small>
+                            {fLabel} <small style={{ opacity: 0.75 }}>({maxVal})</small>
                           </div>
 
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -846,7 +896,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                                 {renderNumberInput(
                                   val,
                                   maxVal,
-                                  `${modalStudent.name} - ${f.label} - محاولة ${idx + 1}`,
+                                  `${modalStudent.name} - ${fLabel} - محاولة ${idx + 1}`,
                                   (v) => handleScoreChange(modalStudent.id, "daily", f.id, v, idx)
                                 )}
                                 {attempts.length > 1 && (
@@ -872,7 +922,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                 </div>
                 <div>
                   <h3 style={{ margin: "0 0 10px", fontSize: 15.5, color: "#85e065" }}>
-                    تفاصيل التطبيقات (المعتمد: {summaries.average.approved})
+                    تفاصيل التطبيقات (المعتمد: {summaries.average.approved} / {getCategoryApprovedMax(CAT_MAP.average)})
                   </h3>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {term.average.tests.map((testObj, tIdx) => (
