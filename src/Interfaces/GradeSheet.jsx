@@ -535,8 +535,16 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                                 key={`${cat.id}-${f.id}`}
                                 className={`grade-cell ${cat.id === "daily" || cat.id === "average" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}
                               >
-                                <div className="qb-field-header-inner">
-                                  <span className="qb-single-word-title">{fLabel}</span>
+                                <div
+                                  className="qb-field-header-inner"
+                                  style={{
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: 3,
+                                  }}
+                                >
                                   {cat.id === "daily" && (
                                     <button
                                       type="button"
@@ -545,6 +553,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                                       title={`إضافة درجة ${fLabel} جديدة لجميع الطلاب`}
                                     > + </button>
                                   )}
+                                  <span className="qb-single-word-title">{fLabel}</span>
                                 </div>
                                 <span className="qb-max-sub">({cat.max[f.id]})</span>
                               </th>
@@ -673,21 +682,14 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                           <React.Fragment key={`p-${st.id}-${catId}`}>
                             {FIELDS.map((f) => <td key={f.id}>{summaries[catId].values[f.id]}</td>)}
                             <td className="qb-p-bold">{summaries[catId].approved}</td>
-                          </React.Fragment>
-                        ))}
+                          </React.Fragment>))}
                         <td className="qb-p-bold">{yearWork}</td>
                         {FIELDS.map((f) => <td key={f.id}>{summaries.final.values[f.id]}</td>)}
                         <td className="qb-p-bold">{summaries.final.approved}</td>
                         <td className="qb-p-bold">{total}</td>
                         <td className="qb-p-bold">{total >= LIMITS.termPass ? "ناجح" : "راسب"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
+                      </tr>);})}
+                </tbody></table></div></>)}
         {activeTab === "finalResult" && (
           <>
             <div key={activeTab} className="qb-grade-table-wrap qb-view-transition qb-screen-only-table">

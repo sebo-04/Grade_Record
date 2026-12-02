@@ -598,8 +598,16 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                                 key={`${cat.id}-${f.id}`}
                                 className={`grade-cell ${cat.id === "daily" || cat.id === "monthly" ? "qb-wide-field-col" : "qb-narrow-field-col"}`}
                               >
-                                <div className="qb-field-header-inner">
-                                  <span className="qb-single-word-title">{fLabel}</span>
+                                <div
+                                  className="qb-field-header-inner"
+                                  style={{
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: 3,
+                                  }}
+                                >
                                   {cat.id === "daily" && (
                                     <button
                                       type="button"
@@ -610,6 +618,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                                       +
                                     </button>
                                   )}
+                                  <span className="qb-single-word-title">{fLabel}</span>
                                 </div>
                                 <span className="qb-max-sub">({cat.max[f.id]})</span>
                               </th>
@@ -739,8 +748,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                           <React.Fragment key={`p-${st.id}-${cat.id}`}>
                             {FIELDS.map((f) => <td key={f.id}>{summaries[cat.id].values[f.id]}</td>)}
                             <td className="qb-p-bold">{summaries[cat.id].approved}</td>
-                          </React.Fragment>
-                        ))}
+                          </React.Fragment>))}
                         <td className="qb-p-bold">{yearWork}</td>
                         <td className="qb-p-bold">{total}</td>
                         <td className="qb-p-bold">{total >= LIMITS.periodPass ? "ناجح" : "راسب"}</td>
