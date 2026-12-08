@@ -142,7 +142,7 @@ const evaluateFinal = (student) => {
     statusLabel = "ناجح";
     statusType = "pass";
   } else if (passedRetake) {
-    statusLabel = "ناجح (دور ثاني)";
+    statusLabel = "ناجح";
     statusType = "pass";
   } else if (retakeTotal > 0) {
     statusLabel = "راسب";
@@ -498,6 +498,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
               <table className="qb-grade-table qb-tight-table">
                 <thead>
                   <tr>
+                    <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
                     <th className="student-name-cell" rowSpan="2">اسم الطالب</th>
                     {orderedCols.map((cat) =>
                       cat.isYearWork ? (
@@ -521,8 +522,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                       ))}
                     <th className="total-cell" rowSpan="2">مجموع <br />الفصل<span className="qb-sub-note">(من {LIMITS.termMax})</span></th>
                     <th className="status-cell" rowSpan="2">الحالة</th>
-                    <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
-                  </tr>
+                     </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -575,6 +575,25 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     const passed = total >= LIMITS.termPass;
                     return (
                       <tr key={st.id} className="qb-attempt-row">
+                         <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
+                            <button
+                              type="button"
+                              className="qb-secondary-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
+                              onClick={() => setModalStudentId(st.id)}
+                            > عرض</button>
+                            <button
+                              type="button"
+                              className="qb-delete-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
+                              onClick={() =>
+                                window.confirm("هل تريد حذف هذا الطالب من الفصل الأول والفصل الثاني؟") &&
+                                updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
+                              }
+                            > حذف </button>
+                          </div>
+                        </td>
                         <td className="student-name-cell">{st.name}</td>
                         {FIELDS.map((f) => (
                           <td key={`daily-${f.id}`} className="grade-cell qb-readonly-avg-cell qb-wide-field-col" >
@@ -615,25 +634,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                         <td className="status-cell">
                           <span className={`qb-badge ${passed ? "pass" : "fail"}`}>{passed ? "ناجح" : "راسب"}</span>
                         </td>
-                        <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
-                            <button
-                              type="button"
-                              className="qb-secondary-btn"
-                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
-                              onClick={() => setModalStudentId(st.id)}
-                            > عرض</button>
-                            <button
-                              type="button"
-                              className="qb-delete-btn"
-                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
-                              onClick={() =>
-                                window.confirm("هل تريد حذف هذا الطالب من الفصل الأول والفصل الثاني؟") &&
-                                updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
-                              }
-                            > حذف </button>
-                          </div>
-                        </td>
+                       
                       </tr>
                     );
                   })}
@@ -647,6 +648,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
               <table className="qb-print-summary-table">
                 <thead>
                   <tr>
+                    <th rowSpan="2">الحالة</th>
                     <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
                     <th colSpan="5">الأنشطة اليومية</th>
                     <th colSpan="5">متوسط التطبيقات</th>
@@ -654,8 +656,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th rowSpan="2">أعمال<br /> السنة<br />(16)</th>
                     <th colSpan="5">امتحان نهاية الفصل</th>
                     <th rowSpan="2">مجموع<br /> الفصل<br />({LIMITS.termMax})</th>
-                    <th rowSpan="2">الحالة</th>
-                  </tr>
+                     </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -696,6 +697,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
               <table className="qb-grade-table qb-tight-table">
                 <thead>
                   <tr>
+                    <th className="qb-print-hide-col" rowSpan="2">إجراء</th>
                     <th className="student-name-cell" rowSpan="2">اسم الطالب</th>
                     <th rowSpan="2">مجموع<br /> الفصل الأول<span className="qb-sub-note">(من {LIMITS.termMax})</span></th>
                     <th rowSpan="2">مجموع<br /> الفصل الثاني<span className="qb-sub-note">(من {LIMITS.termMax})</span></th>
@@ -703,7 +705,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th colSpan={5}>امتحان الدور الثاني<span className="qb-max-sub">(من {LIMITS.retakeMax})</span></th>
                     <th className="total-cell" rowSpan="2">المجموع<br /> النهائي</th>
                     <th className="status-cell" rowSpan="2">النتيجة</th>
-                    <th className="qb-print-hide-col" rowSpan="2">إجراء</th>
+                    
                   </tr>
                   <tr>
                     {RETAKE_FIELDS.map((f) => (
@@ -720,6 +722,16 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     const res = evaluateFinal(st);
                     return (
                       <tr key={st.id}>
+                         <td className="qb-print-hide-col">
+                          <button
+                            type="button"
+                            className="qb-delete-btn"
+                            onClick={() =>
+                              window.confirm("هل تريد حذف هذا الطالب من الفصل الأول والفصل الثاني؟") &&
+                              updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
+                            }
+                          > حذف</button>
+                        </td>
                         <td className="student-name-cell">{st.name}</td>
                         <td>{res.term1Total}</td>
                         <td>{res.term2Total}</td>
@@ -736,16 +748,6 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                         <td className="grade-cell qb-approved-cell">{res.retakeTotal} / {LIMITS.retakeMax}</td>
                         <td className="total-cell"><span className="qb-total-value">{res.passedRetake ? res.retakeTotal : res.combinedTotal}</span></td>
                         <td className="status-cell"><span className={`qb-badge ${res.statusType}`}>{res.statusLabel}</span></td>
-                        <td className="qb-print-hide-col">
-                          <button
-                            type="button"
-                            className="qb-delete-btn"
-                            onClick={() =>
-                              window.confirm("هل تريد حذف هذا الطالب من الفصل الأول والفصل الثاني؟") &&
-                              updateSection((sec) => ({ ...sec, students: sec.students.filter((s) => s.id !== st.id) }))
-                            }
-                          > حذف</button>
-                        </td>
                       </tr>
                     );
                   })}

@@ -563,6 +563,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
               <table className="qb-grade-table qb-tight-table">
                 <thead>
                   <tr>
+                    <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
                     <th className="student-name-cell" rowSpan="2">اسم الطالب</th>
                     {CATEGORIES.map((cat) => (
                       <th key={cat.id} colSpan={5}>
@@ -584,7 +585,6 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                     <th className="grade-cell qb-yearwork-header" rowSpan="2">أعمال<br />السنة<span className="qb-max-sub">(من 12)</span></th>
                     <th className="total-cell" rowSpan="2">مجموع <br />الفترة<span className="qb-sub-note">(من {LIMITS.periodMax})</span></th>
                     <th className="status-cell" rowSpan="2">الحالة</th>
-                    <th className="qb-print-hide-col" rowSpan="2" style={{ width: 78, minWidth: 78 }}>التفاصيل</th>
                   </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
@@ -641,6 +641,26 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
 
                     return (
                       <tr key={st.id} className="qb-attempt-row">
+                         <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
+                            <button
+                              type="button"
+                              className="qb-secondary-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
+                              onClick={() => setModalStudentId(st.id)}
+                            >
+                              التفاصيل
+                            </button>
+                            <button
+                              type="button"
+                              className="qb-delete-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
+                              onClick={() => handleDeleteStudent(st.id)}
+                            >
+                              حذف
+                            </button>
+                          </div>
+                        </td>
                         <td className="student-name-cell">{st.name}</td>
 
                         {FIELDS.map((f) => (
@@ -680,26 +700,6 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                         <td className="status-cell">
                           <span className={`qb-badge ${passed ? "pass" : "fail"}`}>{passed ? "ناجح" : "راسب"}</span>
                         </td>
-                        <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
-                            <button
-                              type="button"
-                              className="qb-secondary-btn"
-                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
-                              onClick={() => setModalStudentId(st.id)}
-                            >
-                              التفاصيل
-                            </button>
-                            <button
-                              type="button"
-                              className="qb-delete-btn"
-                              style={{ padding: "3px 8px", fontSize: 11.5, whiteSpace: "nowrap", width: "100%" }}
-                              onClick={() => handleDeleteStudent(st.id)}
-                            >
-                              حذف
-                            </button>
-                          </div>
-                        </td>
                       </tr>
                     );
                   })}
@@ -714,14 +714,14 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
               <table className="qb-print-summary-table">
                 <thead>
                   <tr>
+                    <th rowSpan="2">الحالة</th>
                     <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
                     <th colSpan="5">الأنشطة اليومية</th>
                     <th colSpan="5">متوسط التطبيقات</th>
                     <th colSpan="5">امتحانات نهاية الفترة</th>
                     <th rowSpan="2">أعمال<br />السنة<br />(12)</th>
                     <th rowSpan="2">مجموع الفترة<br />({LIMITS.periodMax})</th>
-                    <th rowSpan="2">الحالة</th>
-                  </tr>
+                     </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -766,6 +766,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
             <table className="qb-grade-table qb-tight-table">
               <thead>
                 <tr>
+                  <th className="qb-print-hide-col" rowSpan="2">إجراء</th>
                   <th className="student-name-cell" rowSpan="2">اسم الطالب</th>
                   <th rowSpan="2">مجموع <br />الفترة الأولى<span className="qb-max-sub">(من {LIMITS.periodMax})</span></th>
                   <th rowSpan="2">مجموع<br /> الفترة الثانية<span className="qb-max-sub">(من {LIMITS.periodMax})</span></th>
@@ -773,8 +774,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                   <th colSpan={5}>امتحان نهاية العام<span className="qb-max-sub">(من {LIMITS.yearFinalMax})</span></th>
                   <th className="total-cell" rowSpan="2">النهاية <br />الكبرى</th>
                   <th className="status-cell" rowSpan="2">النتيجة <br />النهائية</th>
-                  <th className="qb-print-hide-col" rowSpan="2">إجراء</th>
-                </tr>
+                   </tr>
                 <tr>
                   {YEAR_FINAL_FIELDS.map((f) => (
                     <th key={f.id} className="grade-cell">
@@ -790,6 +790,9 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                   const res = evaluateFinalOutcome(st);
                   return (
                     <tr key={st.id}>
+                       <td className="qb-print-hide-col">
+                        <button type="button" className="qb-delete-btn" onClick={() => handleDeleteStudent(st.id)}>حذف</button>
+                      </td>
                       <td className="student-name-cell">{st.name}</td>
                       <td>{res.p1Total}</td>
                       <td>{res.p2Total}</td>
@@ -813,9 +816,6 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                       </td>
                       <td className="total-cell"><span className="qb-total-value">{res.grandTotal}</span></td>
                       <td className="status-cell"><span className={`qb-badge ${res.isPassed ? "pass" : "fail"}`}>{res.isPassed ? "ناجح" : "راسب"}</span></td>
-                      <td className="qb-print-hide-col">
-                        <button type="button" className="qb-delete-btn" onClick={() => handleDeleteStudent(st.id)}>حذف</button>
-                      </td>
                     </tr>
                   );
                 })}
