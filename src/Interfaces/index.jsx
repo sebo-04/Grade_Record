@@ -35,85 +35,261 @@ const DEFAULT_SCHOOL_NAMES = SCHOOLS.reduce((acc, school) => {
   return acc;
 }, {});
 
-// --- قواعد التقييم المطابقة لـ GradeSheet.jsx (أولى وثاني ثانوي) ---
-const TERM_CATEGORIES = ["daily", "average", "midterm", "final"];
-const FINALS_COMBINED_PASS_MARK = 19.2;
-const FINAL_TOTAL_PASS_MARK = 40;
-const RETAKE_PASS_MARK = 24;
-const RETAKE_FIELD_IDS = ["memorization", "recitation", "tajweed", "meaning"];
+const FIELD_IDS = ["memorization", "recitation", "tajweed", "meaning"];
 
-const getTermTotal = (termGrades) => {
-  if (!termGrades || typeof termGrades !== "object") return 0;
-  const sum = TERM_CATEGORIES.reduce(
-    (acc, catId) => acc + (Number(termGrades?.[catId]?.approved) || 0),
-    0
-  );
-  return Number(sum.toFixed(2));
+const clampNum = (val, max) => {
+  const n = Number(val);
+  return Number.isNaN(n) ? 0 : Math.max(0, Math.min(max, n));
 };
 
-const getFinalExamRawSum = (termGrades) => {
-  const f = termGrades?.final || {};
-  const sum =
-    (Number(f.memorization) || 0) +
-    (Number(f.recitation) || 0) +
-    (Number(f.tajweed) || 0) +
-    (Number(f.meaning) || 0);
-  return Number(sum.toFixed(2));
+const round2Num = (n) => Number(Number(n || 0).toFixed(2));
+
+const avgArr = (arr = []) =>
+  arr.length
+    ? round2Num(arr.reduce((a, b) => a + (Number(b) || 0), 0) / arr.length)
+    : 0;
+
+// --- قواعد التقييم المطابقة لـ GradeSheet.jsx (أولى وثاني ثانوي) ---
+const SHEET1_LIMITS = {
+  finalTotalPass: 40,
+  finalsCombinedPass: 19.2,
+  retakePass: 24,
+};
+
+const SHEET1_CATEGORIES = [
+  {
+    id: "daily",
+    divisor: 4,
+    max: { memorization: 5, recitation: 4, tajweed: 4, meaning: 3 },
+  },
+  {
+    id: "average",
+    divisor: 4,
+    max: { memorization: 5, recitation: 4, tajweed: 4, meaning: 3 },
+  },
+  {
+    id: "midterm",
+    divisor: 2,
+    max: { memorization: 8, recitation: 3, tajweed: 3, meaning: 2 },
+  },
+  {
+    id: "final",
+    divisor: 1,
+    max: { memorization: 8, recitation: 6, tajweed: 6, meaning: 4 },
+  },
+];
+
+const SHEET1_CAT_MAP = Object.fromEntries(
+  SHEET1_CATEGORIES.map((c) => [c.id, c])
+);
+
+const normSheet1Cat = (catId, raw) => {
+  const { max } = SHEET1_CAT_MAP[catId];
+  if (catId === "daily") {
+    return {
+      attemptsByField: Object.fromEntries(
+        FIELD_IDS.map((id) => {
+          const list = raw?.attemptsByField?.[id];
+          return [
+            id,
+            Array.isArray(list) && list.length
+              ? list.map((v) => clampNum(v, max[id]))
+              : [clampNum(raw?.[id] ?? 0, max[id])],
+          ];
+        })
+      ),
+    };
+  }
+  if (catId === "average") {
+    const src = Array.isArray(raw?.tests) && raw.tests.length ? raw.tests : [raw || {}];
+    return {
+      tests: src.map((t) =>
+        Object.fromEntries(FIELD_IDS.map((id) => [id, clampNum(t?.[id] ?? 0, max[id])]))
+      ),
+    };
+  }
+  return Object.fromEntries(
+    FIELD_IDS.map((id) => [id, clampNum(raw?.[id] ?? 0, max[id])])
+  );
+};
+
+const getSheet1TermTotals = (rawTerm, fallbackScore = 0) => {
+  const base = rawTerm && typeof rawTerm === "object" ? rawTerm : {};
+  const summaries = Object.fromEntries(
+    SHEET1_CATEGORIES.map(({ id, divisor }) => {
+      const norm = normSheet1Cat(id, base[id]);
+      const vals = {};
+      if (id === "daily") {
+        FIELD_IDS.forEach((f) => (vals[f] = avgArr(norm.attemptsByField[f])));
+      } else if (id === "average") {
+        FIELD_IDS.forEach((f) => (vals[f] = avgArr(norm.tests.map((t) => t[f]))));
+      } else {
+        FIELD_IDS.forEach((f) => (vals[f] = round2Num(norm[f] ?? 0)));
+      }
+      const sum = FIELD_IDS.reduce((acc, f) => acc + vals[f], 0);
+      return [id, { values: vals, approved: round2Num(sum / divisor) }];
+    })
+  );
+
+  if (!rawTerm && fallbackScore > 0) {
+    const finNorm = normSheet1Cat("final", { memorization: fallbackScore });
+    const finSum = FIELD_IDS.reduce((acc, f) => acc + finNorm[f], 0);
+    summaries.final = { values: finNorm, approved: round2Num(finSum) };
+  }
+
+  const yearWork = round2Num(
+    summaries.daily.approved +
+      summaries.average.approved +
+      summaries.midterm.approved
+  );
+  const total = round2Num(yearWork + summaries.final.approved);
+  return { summaries, total };
 };
 
 const isGrade1Or2StudentPassed = (student) => {
-  const term1 = student.term1 || student.grades || {};
-  const term2 = student.term2 || {};
-  const term1Total = getTermTotal(term1);
-  const term2Total = getTermTotal(term2);
-  const combinedTotal = Number((term1Total + term2Total).toFixed(2));
+  const hasTerm1 = Boolean(student.term1 || student.grades);
+  const fallback =
+    !hasTerm1 && student.score != null ? Number(student.score) || 0 : 0;
 
-  const finalsCombined = Number(
-    (getFinalExamRawSum(term1) + getFinalExamRawSum(term2)).toFixed(2)
+  const t1 = getSheet1TermTotals(student.term1 || student.grades || {}, fallback);
+  const t2 = getSheet1TermTotals(student.term2 || {}, 0);
+
+  const combinedTotal = round2Num(t1.total + t2.total);
+  const finalsCombined = round2Num(
+    t1.summaries.final.approved + t2.summaries.final.approved
   );
 
   const passedDirectly =
-    finalsCombined >= FINALS_COMBINED_PASS_MARK &&
-    combinedTotal >= FINAL_TOTAL_PASS_MARK;
+    finalsCombined >= SHEET1_LIMITS.finalsCombinedPass &&
+    combinedTotal >= SHEET1_LIMITS.finalTotalPass;
 
   if (passedDirectly) return true;
 
-  const retakeTotal = RETAKE_FIELD_IDS.reduce(
-    (acc, id) => acc + (Number(student.retake?.[id]) || 0),
-    0
+  const retakeMaxMap = {
+    memorization: 20,
+    recitation: 8,
+    tajweed: 8,
+    meaning: 12,
+  };
+  const retakeTotal = round2Num(
+    FIELD_IDS.reduce(
+      (acc, id) => acc + clampNum(student.retake?.[id] ?? 0, retakeMaxMap[id]),
+      0
+    )
   );
-  return Number(retakeTotal.toFixed(2)) >= RETAKE_PASS_MARK;
+
+  return !passedDirectly && retakeTotal >= SHEET1_LIMITS.retakePass;
 };
 
 // --- قواعد التقييم المطابقة لـ GradeSheet3.jsx (ثالث ثانوي) ---
-const PERIOD_CATEGORY_IDS = ["daily", "monthly", "periodEnd"];
-const YEAR_FINAL_PASS_MARK = 28;
+const SHEET3_LIMITS = {
+  yearFinalPass: 28,
+  finalTotalPass: 40,
+};
 
-const getPeriodTotal = (period) => {
-  if (!period || typeof period !== "object") return 0;
-  const sum = PERIOD_CATEGORY_IDS.reduce(
-    (acc, id) => acc + (Number(period?.[id]?.approved) || 0),
-    0
+const SHEET3_CATEGORIES = [
+  {
+    id: "daily",
+    divisor: 3,
+    max: { memorization: 3, recitation: 2, tajweed: 2, meaning: 2 },
+  },
+  {
+    id: "monthly",
+    divisor: 4,
+    max: { memorization: 4, recitation: 3, tajweed: 3, meaning: 2 },
+  },
+  {
+    id: "periodEnd",
+    divisor: 4,
+    max: { memorization: 7, recitation: 6, tajweed: 6, meaning: 5 },
+  },
+];
+
+const SHEET3_CAT_MAP = Object.fromEntries(
+  SHEET3_CATEGORIES.map((c) => [c.id, c])
+);
+
+const YEAR_FINAL_MAX_MAP = {
+  memorization: 20,
+  recitation: 10,
+  tajweed: 10,
+  meaning: 16,
+};
+
+const normSheet3Cat = (catId, raw) => {
+  const { max } = SHEET3_CAT_MAP[catId];
+  if (catId === "daily") {
+    return {
+      attemptsByField: Object.fromEntries(
+        FIELD_IDS.map((id) => {
+          const list = raw?.attemptsByField?.[id];
+          return [
+            id,
+            Array.isArray(list) && list.length
+              ? list.map((v) => clampNum(v, max[id]))
+              : [clampNum(raw?.[id] ?? 0, max[id])],
+          ];
+        })
+      ),
+    };
+  }
+  if (catId === "monthly") {
+    const src = Array.isArray(raw?.tests) && raw.tests.length ? raw.tests : [raw || {}];
+    return {
+      tests: src.map((t) =>
+        Object.fromEntries(FIELD_IDS.map((id) => [id, clampNum(t?.[id] ?? 0, max[id])]))
+      ),
+    };
+  }
+  return Object.fromEntries(
+    FIELD_IDS.map((id) => [id, clampNum(raw?.[id] ?? 0, max[id])])
   );
-  return Number(sum.toFixed(2));
+};
+
+const getSheet3PeriodTotal = (rawPeriod) => {
+  const src =
+    rawPeriod && typeof rawPeriod === "object"
+      ? {
+          daily: rawPeriod.daily,
+          monthly: rawPeriod.monthly || rawPeriod.average || rawPeriod.quizzes,
+          periodEnd: rawPeriod.periodEnd || rawPeriod.final || rawPeriod.periodExam,
+        }
+      : {};
+
+  const sum = SHEET3_CATEGORIES.reduce((acc, { id, divisor }) => {
+    const norm = normSheet3Cat(id, src[id]);
+    const vals = {};
+    if (id === "daily") {
+      FIELD_IDS.forEach((f) => (vals[f] = avgArr(norm.attemptsByField[f])));
+    } else if (id === "monthly") {
+      FIELD_IDS.forEach((f) => (vals[f] = avgArr(norm.tests.map((t) => t[f]))));
+    } else {
+      FIELD_IDS.forEach((f) => (vals[f] = round2Num(norm[f] ?? 0)));
+    }
+    const catSum = FIELD_IDS.reduce((a, f) => a + vals[f], 0);
+    return acc + round2Num(catSum / divisor);
+  }, 0);
+
+  return round2Num(sum);
 };
 
 const isGrade3StudentPassed = (student) => {
-  const p1Total = getPeriodTotal(student.period1);
-  const p2Total = getPeriodTotal(student.period2);
-  const periodsCombined = Number((p1Total + p2Total).toFixed(2));
+  const p1Total = getSheet3PeriodTotal(student.period1);
+  const p2Total = getSheet3PeriodTotal(student.period2);
+  const periodsCombined = round2Num(p1Total + p2Total);
 
-  const yearFinalTotal = Number(
-    RETAKE_FIELD_IDS.reduce(
-      (acc, id) => acc + (Number(student.yearFinal?.[id]) || 0),
+  const yearFinalTotal = round2Num(
+    FIELD_IDS.reduce(
+      (acc, id) =>
+        acc + clampNum(student.yearFinal?.[id] ?? 0, YEAR_FINAL_MAX_MAP[id]),
       0
-    ).toFixed(2)
+    )
   );
 
-  const grandTotal = Number((periodsCombined + yearFinalTotal).toFixed(2));
+  const grandTotal = round2Num(periodsCombined + yearFinalTotal);
   return (
-    yearFinalTotal >= YEAR_FINAL_PASS_MARK &&
-    grandTotal >= FINAL_TOTAL_PASS_MARK
+    yearFinalTotal >= SHEET3_LIMITS.yearFinalPass &&
+    grandTotal >= SHEET3_LIMITS.finalTotalPass
   );
 };
 
