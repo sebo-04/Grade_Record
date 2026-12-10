@@ -5,6 +5,9 @@ import {
   DASHBOARD_STATE_ROW_ID,
 } from "../supabaseClient";
 import "./styles.css";
+
+const DASHBOARD_SNAPSHOTS_TABLE = "quran_schools_snapshots";
+
 const LIMITS = {
   termPass: 20,
   termMax: 40,
@@ -172,6 +175,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
   const isHydrated = useRef(false);
+  const skipInitialSnapshotRef = useRef(true);
 
   const [activeTab, setActiveTab] = useState("term1");
   const [newStudentName, setNewStudentName] = useState("");
@@ -202,10 +206,32 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
 
   useEffect(() => {
     if (!isHydrated.current || isLoading || !db) return;
+
     supabase
       .from(DASHBOARD_STATE_TABLE)
       .upsert({ id: DASHBOARD_STATE_ROW_ID, payload: db }, { onConflict: "id" })
       .then(({ error }) => setSyncError(error ? "حدث خطأ أثناء حفظ الدرجات في قاعدة البيانات." : ""));
+
+    if (skipInitialSnapshotRef.current) {
+      skipInitialSnapshotRef.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      supabase
+        .from(DASHBOARD_SNAPSHOTS_TABLE)
+        .insert({
+          source_row_id: DASHBOARD_STATE_ROW_ID,
+          payload: db,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error("Failed to save snapshot:", error);
+          }
+        });
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [db, isLoading]);
 
   const schoolObj = SCHOOLS.find((s) => s.id === schoolId);
@@ -521,7 +547,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                       ))}
                     <th className="total-cell" rowSpan="2">مجموع <br />الفصل<span className="qb-sub-note">(من {LIMITS.termMax})</span></th>
                     <th className="status-cell" rowSpan="2">الحالة</th>
-                     </tr>
+                  </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -574,7 +600,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     const passed = total >= LIMITS.termPass;
                     return (
                       <tr key={st.id} className="qb-attempt-row">
-                         <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
+                        <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
                           <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
                             <button
                               type="button"
@@ -633,7 +659,6 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                         <td className="status-cell">
                           <span className={`qb-badge ${passed ? "pass" : "fail"}`}>{passed ? "ناجح" : "راسب"}</span>
                         </td>
-                       
                       </tr>
                     );
                   })}
@@ -647,7 +672,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
               <table className="qb-print-summary-table">
                 <thead>
                   <tr>
-                       <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
+                    <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
                     <th colSpan="5">الأنشطة اليومية</th>
                     <th colSpan="5">متوسط التطبيقات</th>
                     <th colSpan="5">امتحان منتصف الفصل</th>
@@ -655,7 +680,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th colSpan="5">امتحان نهاية الفصل</th>
                     <th rowSpan="2">مجموع<br /> الفصل<br />({LIMITS.termMax})</th>
                     <th rowSpan="2">الحالة</th>
-                     </tr>
+                  </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -704,7 +729,6 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     <th colSpan={5}>امتحان الدور الثاني<span className="qb-max-sub">(من {LIMITS.retakeMax})</span></th>
                     <th className="total-cell" rowSpan="2">المجموع<br /> النهائي</th>
                     <th className="status-cell" rowSpan="2">النتيجة</th>
-                    
                   </tr>
                   <tr>
                     {RETAKE_FIELDS.map((f) => (
@@ -721,7 +745,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
                     const res = evaluateFinal(st);
                     return (
                       <tr key={st.id}>
-                         <td className="qb-print-hide-col">
+                        <td className="qb-print-hide-col">
                           <button
                             type="button"
                             className="qb-delete-btn"

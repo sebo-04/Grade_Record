@@ -6,6 +6,8 @@ import {
 } from "../supabaseClient";
 import "./styles.css";
 
+const DASHBOARD_SNAPSHOTS_TABLE = "quran_schools_snapshots";
+
 const LIMITS = {
   periodPass: 6,
   periodMax: 12,
@@ -200,6 +202,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
   const isHydrated = useRef(false);
+  const skipInitialSnapshotRef = useRef(true);
 
   const [activeTab, setActiveTab] = useState("period1");
   const [newStudentName, setNewStudentName] = useState("");
@@ -230,12 +233,34 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
 
   useEffect(() => {
     if (!isHydrated.current || isLoading || !db) return;
+
     supabase
       .from(DASHBOARD_STATE_TABLE)
       .upsert({ id: DASHBOARD_STATE_ROW_ID, payload: db }, { onConflict: "id" })
       .then(({ error }) =>
         setSyncError(error ? "حدث خطأ أثناء حفظ الدرجات في قاعدة البيانات." : "")
       );
+
+    if (skipInitialSnapshotRef.current) {
+      skipInitialSnapshotRef.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      supabase
+        .from(DASHBOARD_SNAPSHOTS_TABLE)
+        .insert({
+          source_row_id: DASHBOARD_STATE_ROW_ID,
+          payload: db,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error("Failed to save snapshot:", error);
+          }
+        });
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [db, isLoading]);
 
   const schoolObj = SCHOOLS.find((s) => s.id === schoolId);
@@ -641,7 +666,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
 
                     return (
                       <tr key={st.id} className="qb-attempt-row">
-                         <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
+                        <td className="qb-print-hide-col" style={{ width: 78, minWidth: 78 }}>
                           <div style={{ display: "flex", flexDirection: "column", gap: 4, justifyContent: "center", alignItems: "center" }}>
                             <button
                               type="button"
@@ -721,7 +746,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                     <th rowSpan="2">أعمال<br />السنة<br />(12)</th>
                     <th rowSpan="2">مجموع الفترة<br />({LIMITS.periodMax})</th>
                     <th rowSpan="2">الحالة</th>
-                     </tr>
+                  </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
                       const approvedMax = getCategoryApprovedMax(cat);
@@ -774,7 +799,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                   <th colSpan={5}>امتحان نهاية العام<span className="qb-max-sub">(من {LIMITS.yearFinalMax})</span></th>
                   <th className="total-cell" rowSpan="2">النهاية <br />الكبرى</th>
                   <th className="status-cell" rowSpan="2">النتيجة <br />النهائية</th>
-                   </tr>
+                </tr>
                 <tr>
                   {YEAR_FINAL_FIELDS.map((f) => (
                     <th key={f.id} className="grade-cell">
@@ -790,7 +815,7 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
                   const res = evaluateFinalOutcome(st);
                   return (
                     <tr key={st.id}>
-                       <td className="qb-print-hide-col">
+                      <td className="qb-print-hide-col">
                         <button type="button" className="qb-delete-btn" onClick={() => handleDeleteStudent(st.id)}>حذف</button>
                       </td>
                       <td className="student-name-cell">{st.name}</td>

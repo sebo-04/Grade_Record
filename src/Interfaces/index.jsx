@@ -6,6 +6,8 @@ import {
 } from "../supabaseClient";
 import "./styles.css";
 
+const DASHBOARD_SNAPSHOTS_TABLE = "quran_schools_snapshots";
+
 const GRADES = [
   { id: "g1", label: "اولى ثانوي" },
   { id: "g2_sci", label: "ثاني ثانوي-علمي" },
@@ -231,6 +233,7 @@ export default function Index({ navigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
   const isHydratedRef = useRef(false);
+  const skipInitialSnapshotRef = useRef(true);
 
   const [activeSchool, setActiveSchool] = useState("school_1");
   const [activeGrade, setActiveGrade] = useState("g1");
@@ -309,6 +312,27 @@ export default function Index({ navigate }) {
     };
 
     persistState();
+
+    if (skipInitialSnapshotRef.current) {
+      skipInitialSnapshotRef.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      supabase
+        .from(DASHBOARD_SNAPSHOTS_TABLE)
+        .insert({
+          source_row_id: DASHBOARD_STATE_ROW_ID,
+          payload: db,
+        })
+        .then(({ error }) => {
+          if (error) {
+            console.error("Failed to save snapshot from index:", error);
+          }
+        });
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [db, isLoading]);
 
   const currentGradeObj = GRADES.find((g) => g.id === activeGrade);
