@@ -6,7 +6,7 @@ import {
 } from "../supabaseClient";
 import "./styles.css";
 
-const DASHBOARD_SNAPSHOTS_TABLE = "quran_schools_snapshots";
+const STUDENT_RECORDS_TABLE = "quran_student_records";
 
 const LIMITS = {
   termPass: 20,
@@ -153,6 +153,21 @@ const evaluateFinal = (student) => {
   return { term1Total: t1.total, term2Total: t2.total, combinedTotal, finalsCombined, passedRetake, retakeTotal, statusLabel, statusType };
 };
 
+const buildStudentRecordPayload = (student) => {
+  const norm = normalizeStudent(student);
+  const t1 = getTermTotals(norm.term1);
+  const t2 = getTermTotals(norm.term2);
+  const finalEval = evaluateFinal(norm);
+  return {
+    ...norm,
+    computed: {
+      term1: { yearWork: t1.yearWork, total: t1.total, summaries: t1.summaries },
+      term2: { yearWork: t2.yearWork, total: t2.total, summaries: t2.summaries },
+      final: finalEval,
+    },
+  };
+};
+
 const newStudent = (name, idx = 0) =>
   normalizeStudent({
     id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
@@ -175,7 +190,7 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
   const isHydrated = useRef(false);
-  const skipInitialSnapshotRef = useRef(true);
+  const prevStudentsMapRef = useRef(new Map());
 
   const [activeTab, setActiveTab] = useState("term1");
   const [newStudentName, setNewStudentName] = useState("");
@@ -197,12 +212,21 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
       .then(({ data, error }) => {
         if (!active) return;
         if (error) setSyncError("تعذر تحميل البيانات من قاعدة البيانات السحابية.");
-        else if (data?.payload && Object.keys(data.payload).length) setDb(data.payload);
+        else if (data?.payload && Object.keys(data.payload).length) {
+          setDb(data.payload);
+          const initialStudents =
+            data.payload?.[schoolId]?.[gradeId]?.sections?.find((s) => s.id === sectionId)?.students || [];
+          const map = new Map();
+          initialStudents.forEach((st) => {
+            if (st?.id) map.set(st.id, JSON.stringify(normalizeStudent(st)));
+          });
+          prevStudentsMapRef.current = map;
+        }
         isHydrated.current = true;
         setIsLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [schoolId, gradeId, sectionId]);
 
   useEffect(() => {
     if (!isHydrated.current || isLoading || !db) return;
@@ -212,27 +236,47 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
       .upsert({ id: DASHBOARD_STATE_ROW_ID, payload: db }, { onConflict: "id" })
       .then(({ error }) => setSyncError(error ? "حدث خطأ أثناء حفظ الدرجات في قاعدة البيانات." : ""));
 
-    if (skipInitialSnapshotRef.current) {
-      skipInitialSnapshotRef.current = false;
-      return;
-    }
+    const currentSectionStudents =
+      db?.[schoolId]?.[gradeId]?.sections?.find((s) => s.id === sectionId)?.students || [];
+
+    const changedPayloads = [];
+    const nextMap = new Map();
+
+    currentSectionStudents.forEach((rawStudent) => {
+      if (!rawStudent?.id) return;
+      const norm = normalizeStudent(rawStudent);
+      const serialized = JSON.stringify(norm);
+      nextMap.set(norm.id, serialized);
+
+      if (prevStudentsMapRef.current.get(norm.id) !== serialized) {
+        changedPayloads.push({
+          student_id: norm.id,
+          school_id: schoolId,
+          grade_id: gradeId,
+          section_id: sectionId,
+          student_payload: buildStudentRecordPayload(norm),
+          updated_at: new Date().toISOString(),
+        });
+      }
+    });
+
+    prevStudentsMapRef.current = nextMap;
+
+    if (!changedPayloads.length) return;
 
     const timer = setTimeout(() => {
       supabase
-        .from(DASHBOARD_SNAPSHOTS_TABLE)
-        .insert({
-          source_row_id: DASHBOARD_STATE_ROW_ID,
-          payload: db,
-        })
+        .from(STUDENT_RECORDS_TABLE)
+        .upsert(changedPayloads, { onConflict: "student_id" })
         .then(({ error }) => {
           if (error) {
-            console.error("Failed to save snapshot:", error);
+            console.error("Failed to sync student record:", error);
           }
         });
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [db, isLoading]);
+  }, [db, isLoading, schoolId, gradeId, sectionId]);
 
   const schoolObj = SCHOOLS.find((s) => s.id === schoolId);
   const schoolName = db?.schoolNames?.[schoolId]?.trim() || db?.[schoolId]?.name?.trim() || schoolObj?.label || "";

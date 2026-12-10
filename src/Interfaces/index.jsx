@@ -6,7 +6,7 @@ import {
 } from "../supabaseClient";
 import "./styles.css";
 
-const DASHBOARD_SNAPSHOTS_TABLE = "quran_schools_snapshots";
+const STUDENT_RECORDS_TABLE = "quran_student_records";
 
 const GRADES = [
   { id: "g1", label: "اولى ثانوي" },
@@ -354,6 +354,38 @@ const normalizeDatabasePayload = (rawPayload) => {
   return base;
 };
 
+const flattenStudentsFromDb = (payload) => {
+  const map = new Map();
+  if (!payload || typeof payload !== "object") return map;
+
+  SCHOOLS.forEach(({ id: schoolId }) => {
+    const rawSchool = payload[schoolId] || {};
+    GRADES.forEach(({ id: gradeId }) => {
+      const sections = rawSchool[gradeId]?.sections || [];
+      if (!Array.isArray(sections)) return;
+      sections.forEach((section) => {
+        if (!section?.id || !Array.isArray(section.students)) return;
+        section.students.forEach((st) => {
+          if (!st?.id) return;
+          const record = {
+            student_id: st.id,
+            school_id: schoolId,
+            grade_id: gradeId,
+            section_id: section.id,
+            student_payload: {
+              ...st,
+              passed: isStudentPassedByGrade(st, gradeId),
+            },
+          };
+          map.set(st.id, JSON.stringify(record));
+        });
+      });
+    });
+  });
+
+  return map;
+};
+
 const PeopleIcon = () => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -409,7 +441,7 @@ export default function Index({ navigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState("");
   const isHydratedRef = useRef(false);
-  const skipInitialSnapshotRef = useRef(true);
+  const prevStudentsMapRef = useRef(new Map());
 
   const [activeSchool, setActiveSchool] = useState("school_1");
   const [activeGrade, setActiveGrade] = useState("g1");
@@ -444,10 +476,13 @@ export default function Index({ navigate }) {
       }
 
       if (data?.payload && Object.keys(data.payload).length > 0) {
-        setDb(normalizeDatabasePayload(data.payload));
+        const normalized = normalizeDatabasePayload(data.payload);
+        setDb(normalized);
+        prevStudentsMapRef.current = flattenStudentsFromDb(normalized);
       } else {
         const initialPayload = createDefaultData();
         setDb(initialPayload);
+        prevStudentsMapRef.current = flattenStudentsFromDb(initialPayload);
         await supabase.from(DASHBOARD_STATE_TABLE).upsert(
           {
             id: DASHBOARD_STATE_ROW_ID,
@@ -489,21 +524,53 @@ export default function Index({ navigate }) {
 
     persistState();
 
-    if (skipInitialSnapshotRef.current) {
-      skipInitialSnapshotRef.current = false;
-      return;
-    }
+    const currentMap = new Map();
+    const changedRecords = [];
+
+    SCHOOLS.forEach(({ id: schoolId }) => {
+      const rawSchool = db?.[schoolId] || {};
+      GRADES.forEach(({ id: gradeId }) => {
+        const sections = rawSchool[gradeId]?.sections || [];
+        if (!Array.isArray(sections)) return;
+        sections.forEach((section) => {
+          if (!section?.id || !Array.isArray(section.students)) return;
+          section.students.forEach((st) => {
+            if (!st?.id) return;
+            const recordObj = {
+              student_id: st.id,
+              school_id: schoolId,
+              grade_id: gradeId,
+              section_id: section.id,
+              student_payload: {
+                ...st,
+                passed: isStudentPassedByGrade(st, gradeId),
+              },
+            };
+            const serialized = JSON.stringify(recordObj);
+            currentMap.set(st.id, serialized);
+
+            if (prevStudentsMapRef.current.get(st.id) !== serialized) {
+              changedRecords.push({
+                ...recordObj,
+                updated_at: new Date().toISOString(),
+              });
+            }
+          });
+        });
+      });
+    });
+
+    prevStudentsMapRef.current = currentMap;
+
+    if (!changedRecords.length) return;
 
     const timer = setTimeout(() => {
       supabase
-        .from(DASHBOARD_SNAPSHOTS_TABLE)
-        .insert({
-          source_row_id: DASHBOARD_STATE_ROW_ID,
-          payload: db,
-        })
+        .from(STUDENT_RECORDS_TABLE)
+        .upsert(changedRecords, { onConflict: "student_id" })
         .then(({ error }) => {
           if (error) {
-            console.error("Failed to save snapshot from index:", error);
+            console.error("Failed to sync changed student records from index:", error);
           }
         });
     }, 1500);
