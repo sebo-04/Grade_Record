@@ -16,7 +16,6 @@ function getRoute(pathname) {
       sectionId: decodeURIComponent(grade3Match[3]),
     };
   }
-
   const regularMatch = pathname.match(
     /^\/schools\/([^/]+)\/grades\/([^/]+)\/sections\/([^/]+)\/?$/
   );
@@ -28,33 +27,25 @@ function getRoute(pathname) {
       sectionId: decodeURIComponent(regularMatch[3]),
     };
   }
-
   return null;
 }
-
 export default function App() {
   const [path, setPath] = useState(window.location.pathname);
-
   const navigate = useCallback((nextPath) => {
     window.history.pushState({}, "", nextPath);
     setPath(window.location.pathname);
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
-
   useEffect(() => {
     const handlePopState = () => setPath(window.location.pathname);
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-
   const route = getRoute(path);
-
   if (!route) {
     return <Index navigate={navigate} />;
   }
-
   const { isGrade3, ...sheetProps } = route;
-
   return isGrade3 ? (
     <GradeSheet3 {...sheetProps} navigate={navigate} />
   ) : (

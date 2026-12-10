@@ -5,7 +5,6 @@ import {
   DASHBOARD_STATE_ROW_ID,
 } from "../supabaseClient";
 import "./styles.css";
-
 const LIMITS = {
   termPass: 20,
   termMax: 40,
@@ -648,14 +647,14 @@ export default function GradeSheet({ schoolId, gradeId, sectionId, navigate }) {
               <table className="qb-print-summary-table">
                 <thead>
                   <tr>
-                    <th rowSpan="2">الحالة</th>
-                    <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
+                       <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
                     <th colSpan="5">الأنشطة اليومية</th>
                     <th colSpan="5">متوسط التطبيقات</th>
                     <th colSpan="5">امتحان منتصف الفصل</th>
                     <th rowSpan="2">أعمال<br /> السنة<br />(16)</th>
                     <th colSpan="5">امتحان نهاية الفصل</th>
                     <th rowSpan="2">مجموع<br /> الفصل<br />({LIMITS.termMax})</th>
+                    <th rowSpan="2">الحالة</th>
                      </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {

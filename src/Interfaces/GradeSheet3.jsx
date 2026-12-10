@@ -714,13 +714,13 @@ export default function GradeSheet3({ schoolId, gradeId, sectionId, navigate }) 
               <table className="qb-print-summary-table">
                 <thead>
                   <tr>
-                    <th rowSpan="2">الحالة</th>
                     <th rowSpan="2" className="qb-p-name">اسم الطالب</th>
                     <th colSpan="5">الأنشطة اليومية</th>
                     <th colSpan="5">متوسط التطبيقات</th>
                     <th colSpan="5">امتحانات نهاية الفترة</th>
                     <th rowSpan="2">أعمال<br />السنة<br />(12)</th>
                     <th rowSpan="2">مجموع الفترة<br />({LIMITS.periodMax})</th>
+                    <th rowSpan="2">الحالة</th>
                      </tr>
                   <tr>
                     {CATEGORIES.map((cat) => {
